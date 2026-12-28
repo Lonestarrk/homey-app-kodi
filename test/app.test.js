@@ -29,7 +29,7 @@ const episodes = [
   { episodeid: 10, title: 'Special', season: 0, episode: 1, playcount: 0 },
 ];
 
-let server; let settings; let calls; let playing; let page; let pageWorks; let shows;
+let server; let settings; let calls; let playing; let page; let pageWorks; let shows; let gone; let emptyDetails;
 const replies = {
   'JSONRPC.Ping': () => 'pong',
   'VideoLibrary.GetMovies': () => ({ movies }),
@@ -45,7 +45,13 @@ const replies = {
     return 'OK';
   },
   'GUI.ShowNotification': () => 'OK',
-  'VideoLibrary.GetMovieDetails': () => ({ moviedetails: { art: { poster: 'image://poster/' } } }),
+  'VideoLibrary.GetMovieDetails': ({ movieid }) => ({
+    moviedetails: { ...movies.find(m => m.movieid === movieid), art: { poster: 'image://poster/' } },
+  }),
+  'Files.GetFileDetails': ({ file }) => {
+    if (gone.includes(file) && !emptyDetails) throw new Error('Invalid params.');
+    return { filedetails: gone.includes(file) ? { label: '', size: 0 } : { label: 'name.mkv', size: 9 } };
+  },
   'Player.GetActivePlayers': () => (playing ? [{ playerid: 1, type: 'video' }] : []),
   'Application.GetProperties': () => ({ volume: 40, muted: false }),
   'Player.GetItem': () => ({ item: { id: 1, type: 'movie', title: 'Alien', year: 1979 } }),
@@ -62,7 +68,14 @@ before(async () => {
       const { id, method, params } = JSON.parse(body);
       calls.push({ method, params });
       const reply = replies[method];
-      res.end(JSON.stringify(reply ? { id, result: reply(params) } : { id, error: { message: 'Method not found.' } }));
+      const answer = {};
+      try {
+        if (!reply) throw new Error('Method not found.');
+        answer.result = reply(params);
+      } catch (error) {
+        answer.error = { message: error.message };
+      }
+      res.end(JSON.stringify({ id, ...answer }));
     });
     return undefined;
   });
@@ -70,7 +83,7 @@ before(async () => {
   settings = { host: '127.0.0.1', port: server.address().port, username: 'kodi', password: 's3cret' };
 });
 after(() => server.close());
-beforeEach(() => { calls = []; playing = false; movies = library; page = null; pageWorks = true;
+beforeEach(() => { calls = []; playing = false; movies = library; page = null; pageWorks = true; gone = []; emptyDetails = false;
   shows = [{ tvshowid: 7, title: 'Breaking Bad', episode: 3, watchedepisodes: 1 }];
 });
 
@@ -405,4 +418,45 @@ test('plays the next episode of a series by name', async () => {
   shows = [];
   device.cache = {};
   await assert.rejects(play('breaking bad'), /no_shows/);
+});
+
+test('treats copies as one movie and plays the best one that exists', async () => {
+  const copy = (movieid, width, playcount, extra) => ({
+    movieid, title: 'Avatar', year: 2009, playcount, file: `smb://nas/${movieid}.mkv`, streamdetails: { video: width ? [{ width }] : [] }, ...extra,
+  });
+  movies = [copy(1, 1280, 3), copy(2, 3840, 0), copy(3, 1920, 1), { ...copy(4, 1920, 0), title: 'Heat', year: 1995 }];
+  const device = makeDevice();
+  await device.onInit();
+  const play = async () => { await device.playMovieByTitle('avatar'); return opened().pop().item.movieid; };
+  assert.strictEqual(await play(), 2);
+  gone = ['smb://nas/2.mkv'];
+  assert.strictEqual(await play(), 3);
+  emptyDetails = true;
+  assert.strictEqual(await play(), 3, 'the other way Kodi reports a missing file');
+  gone = [1, 2, 3].map(id => `smb://nas/${id}.mkv`);
+  assert.strictEqual(await play(), 2, 'Kodi may show its own error');
+  gone = [];
+  await device.playMovie('1', true);
+  assert.strictEqual(opened().pop().item.movieid, 2, 'also when a copy was picked from the list');
+
+  assert.strictEqual((await device.findMovies('', 10)).titles, 'Avatar (2009)\nHeat (1995)');
+  assert.strictEqual((await device.favoriteMovies()).movies, 'Avatar (2009): 3 times');
+  assert.strictEqual((await device.suggestMovie({})).title, 'Heat (1995)');
+  assert.strictEqual((await device.suggestMovie({})).title, 'Heat (1995)');
+
+  movies = [copy(1, 0, 0, { file: '/a/Avatar.1080p.mkv' }), copy(2, 0, 0, { file: '/a/Avatar.2160p.mkv' }), copy(3, 0, 0)];
+  device.cache = {};
+  assert.strictEqual(await play(), 2, 'resolution from the file name');
+  movies = [copy(1, 1, 0, { uniqueid: { imdb: 'tt1' } }), copy(2, 1, 0, { uniqueid: { imdb: 'tt2' } })];
+  device.cache = {};
+  assert.strictEqual((await device.findMovies('', 10)).count, 2, 'different movies');
+});
+
+test('names a movie without a title after its file', async () => {
+  movies = [{ movieid: 1, title: '', year: 0, file: 'smb://nas/Movies/Summer.at.the.lake.mkv' }, ...library];
+  const device = makeDevice();
+  await device.onInit();
+  assert.strictEqual((await device.findMovies('', 1)).first, 'Summer.at.the.lake');
+  await device.playMovieByTitle('summer at the lake');
+  assert.strictEqual(opened()[0].item.movieid, 1);
 });

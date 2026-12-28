@@ -3,6 +3,7 @@
 const Homey = require('homey');
 const KodiClient = require('../../lib/KodiClient');
 const { search, findOne, hasGenre, displayName, nextEpisode } = require('../../lib/search');
+const { mergeCopies } = require('../../lib/copies');
 const { fromKodi, scoreFor, OmdbClient } = require('../../lib/ratings');
 
 const POLL_INTERVAL = 5000;
@@ -63,7 +64,7 @@ module.exports = class KodiDevice extends Homey.Device {
   }
 
   movies() {
-    return this.cached('movies', () => this.kodi.getMovies());
+    return this.cached('movies', async () => mergeCopies(await this.kodi.getMovies()));
   }
 
   /** The items, or an error that says so if the library has none. */
@@ -88,6 +89,12 @@ module.exports = class KodiDevice extends Homey.Device {
 
   shows() {
     return this.cached('shows', () => this.kodi.getShows());
+  }
+
+  /** The id to use for a movie, which may be in the library more than once. */
+  async bestCopy(movieid) {
+    const movie = (await this.movies()).find(m => m.copies.includes(movieid));
+    return this.kodi.bestCopy(movie ? movie.copies : [movieid]);
   }
 
   async searchMovies(query) {
@@ -181,7 +188,7 @@ module.exports = class KodiDevice extends Homey.Device {
   /** Opens the movie's page, or shows a notification if something is playing or the page will not open. */
   async showSuggestion(movie, rating) {
     if (!await this.kodi.getActivePlayer()) {
-      const opened = await this.kodi.openInfoPage(movie.movieid).catch(() => false);
+      const opened = await this.bestCopy(movie.movieid).then(id => this.kodi.openInfoPage(id)).catch(() => false);
       if (opened) return;
     }
     const image = await this.kodi.getPoster(movie.movieid).catch(() => undefined);
@@ -220,7 +227,7 @@ module.exports = class KodiDevice extends Homey.Device {
   // --- Playback ---
 
   async playMovie(id, resume) {
-    await this.kodi.playMovie(id, resume);
+    await this.kodi.playMovie(await this.bestCopy(Number(id)), resume);
     this.schedulePoll(1500);
   }
 

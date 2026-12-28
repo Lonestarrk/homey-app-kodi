@@ -29,6 +29,7 @@ openspec validate --all --strict
 
 - `lib/KodiClient.js` JSON-RPC over HTTP; `lib/search.js` title search that tolerates mistakes, and next episode;
   `lib/ratings.js` ratings from Kodi and OMDb.
+- `lib/copies.js` merges copies of a movie when the list is read; `KodiClient.bestCopy` picks the one to play.
 - `drivers/kodi/driver.js` connects the flow cards and pairing; `device.js` does the work and polls Kodi every 5 seconds.
 - `drivers/kodi/driver.flow.compose.json` the cards; `locales/` other texts; `openspec/specs` what the app shall do.
 
@@ -38,6 +39,7 @@ openspec validate --all --strict
 - An open page has to be closed first, or it keeps showing the old movie and covers a video that starts.
 - An open Kodi dialog blocks the page; the app then shows a notification instead.
 - Homey: pairing pages run their script directly with the global `Homey`. `onHomeyReady` is only for settings pages.
+- `Files.GetFileDetails` with `media: files` fails for a missing file, or gives an empty name and size 0; with `media: video` it answers anyway.
 - A movie gets a new id when it is refreshed in Kodi.
 
 ## Handover, 2026-12-28
@@ -47,18 +49,16 @@ Everything the owner asked for is built and on `main`; no OpenSpec change is ope
 Tried on Kodi 20.5 on Linux with a small test library: movie list, favorites, suggestions by rating, inexact titles, next
 episode by series name, pause, chapters both ways, notifications with a poster and the information page.
 
-Not tried yet:
-1. Anything on a Homey beyond opening the pairing page. Its Connect button did nothing on the first run, which is
-   fixed but not tried again; finding Kodi with mDNS is only tested with made-up results. Then the flow cards, device controls, and the timeline text from the favorites card.
-2. OMDb with a real key, including how many lookups fit in the time limit of a card.
-3. Other Kodi versions and skins, and a library of normal size.
+On the owner's Homey, the same day: pairing works, and the movie list is read from a library of about a thousand movies.
+That run found duplicate movies and one without a title; both are handled since, but not tried again on the Homey.
 
-Next step: the first run on the owner's Homey.
-1. Check that Node.js and the Homey CLI are installed, and that the computer is on the same network as the Homey.
-2. In Kodi, turn on control via HTTP with a username and password.
-3. Run `homey app run`, and let the owner add the Kodi device in the Homey app.
-4. Try each card and read the log. Fix what fails, and add a test for it.
-5. When it works, run `homey app install`. Publishing comes later, with `homey app publish`.
+Not tried yet:
+1. The remaining flow cards and the device controls on the Homey, and the timeline text from the favorites card.
+2. OMDb with a real key, including how many lookups fit in the time limit of a card.
+3. Other Kodi versions and skins.
+
+Next step: `git pull`, start `homey app run` again, and try the cards that are left. Fix what fails, and add a test for
+it. When it works, run `homey app install`. Publishing comes later, with `homey app publish`.
 
 Also open: the description of the repository on GitHub was empty when last checked. The owner wants
 "Homey app for searching and playing movies in Kodi".

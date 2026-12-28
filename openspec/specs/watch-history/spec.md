@@ -34,3 +34,10 @@ The favorites action SHALL let the user choose to put the list in Homey's timeli
 #### Scenario: Shown in the timeline
 - **WHEN** the action runs with the option on
 - **THEN** Homey's timeline shows the movies and how many times each has been watched
+
+### Requirement: List a movie with copies once
+The favorites SHALL list a movie with several copies once, with the play count of the copy that has been watched the most.
+
+#### Scenario: Two watched copies
+- **WHEN** one copy has been watched 3 times and another once
+- **THEN** the movie is listed once, with 3 times

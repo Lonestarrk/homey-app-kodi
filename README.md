@@ -23,6 +23,9 @@ Flow actions:
 
 Flow triggers: a title started playing, and playback stopped.
 
+If a movie is in the library more than once, the copy with the highest resolution is played. Copies whose files are gone
+are skipped.
+
 The device also has play/pause, next, previous, volume, mute and what is playing now.
 
 ## Ratings
