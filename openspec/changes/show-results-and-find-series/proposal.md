@@ -6,7 +6,7 @@ Lists and suggestions are returned as action tokens, which only Advanced Flow ca
 
 ## What Changes
 
-- The suggestion card can show the movie and its rating on the TV.
+- The suggestion card can show the movie on the TV: Kodi's information page when nothing is playing, otherwise a short notification.
 - The favorites card can put its list in Homey's timeline, where a longer text fits.
 - A flow action that plays the next episode of a series given as text, with the same tolerance for mistakes as movies.
 

@@ -2,7 +2,7 @@
 
 ## 1. Show results
 
-- [ ] 1.1 Add the TV option to the suggestion card, and verify with a test that it is off by default
+- [ ] 1.1 Add the TV option to the suggestion card, and verify with tests that it is off by default, opens the page when nothing is playing, replaces an open page and only notifies during playback
 - [ ] 1.2 Add the timeline option to the favorites card, and verify the text with a test
 
 ## 2. Series
