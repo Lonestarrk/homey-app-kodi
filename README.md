@@ -23,8 +23,8 @@ Requires a Homey Pro or Homey Pro mini, and [Node.js](https://nodejs.org) on you
 
 ```sh
 npm install --global homey
-git clone https://github.com/Lonestarrk/homey-kodi
-cd homey-kodi
+git clone https://github.com/Lonestarrk/homey-app-kodi
+cd homey-app-kodi
 homey login
 homey select
 homey app install
