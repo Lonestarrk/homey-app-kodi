@@ -1,0 +1,52 @@
+'use strict';
+
+const Homey = require('homey');
+const KodiClient = require('../../lib/KodiClient');
+
+module.exports = class KodiDriver extends Homey.Driver {
+
+  async onInit() {
+    const { flow } = this.homey;
+    const showSearch = (query, args) => args.device.searchShows(query);
+
+    const playMovie = flow.getActionCard('play_movie');
+    playMovie.registerArgumentAutocompleteListener('movie', (query, args) => args.device.searchMovies(query));
+    playMovie.registerRunListener(args => args.device.playMovie(args.movie.id, args.start !== 'beginning'));
+
+    const playByTitle = flow.getActionCard('play_movie_by_title');
+    playByTitle.registerRunListener(args => args.device.playMovieByTitle(args.title));
+
+    const playNext = flow.getActionCard('play_next_episode');
+    playNext.registerArgumentAutocompleteListener('show', showSearch);
+    playNext.registerRunListener(args => args.device.playNextEpisode(args.show.id));
+
+    const playEpisode = flow.getActionCard('play_episode');
+    playEpisode.registerArgumentAutocompleteListener('show', showSearch);
+    playEpisode.registerArgumentAutocompleteListener('episode', async (query, args) => (
+      args.show && args.show.id ? args.device.searchEpisodes(args.show.id, query) : []
+    ));
+    playEpisode.registerRunListener(args => args.device.playEpisode(args.episode.id));
+
+    flow.getActionCard('stop').registerRunListener(args => args.device.stop());
+    flow.getActionCard('show_notification').registerRunListener(args => args.device.notify(args.message));
+  }
+
+  async onPair(session) {
+    session.setHandler('connect', async input => {
+      const settings = {
+        host: String(input.host || '').trim(),
+        port: Number(input.port) || 8080,
+        username: String(input.username || ''),
+        password: String(input.password || ''),
+      };
+      if (!settings.host) throw new Error(this.homey.__('pair.missing_host'));
+      await new KodiClient(settings).ping();
+      return {
+        name: 'Kodi',
+        data: { id: `${settings.host}:${settings.port}` },
+        settings,
+      };
+    });
+  }
+
+};

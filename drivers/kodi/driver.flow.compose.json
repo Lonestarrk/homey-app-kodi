@@ -1,0 +1,67 @@
+{
+  "triggers": [
+    {
+      "id": "playback_started",
+      "title": { "en": "A title started playing", "sv": "En titel började spelas" },
+      "tokens": [
+        { "name": "title", "type": "string", "title": { "en": "Title", "sv": "Titel" }, "example": "Metropolis" }
+      ]
+    },
+    { "id": "playback_stopped", "title": { "en": "Playback stopped", "sv": "Uppspelningen stoppades" } }
+  ],
+  "actions": [
+    {
+      "id": "play_movie",
+      "title": { "en": "Play a movie", "sv": "Spela en film" },
+      "titleFormatted": { "en": "Play [[movie]] [[start]]", "sv": "Spela [[movie]] [[start]]" },
+      "hint": {
+        "en": "Search by title, genre, year or director.",
+        "sv": "Sök på titel, genre, år eller regissör."
+      },
+      "args": [
+        { "name": "movie", "type": "autocomplete", "title": { "en": "Movie", "sv": "Film" }, "placeholder": { "en": "Movie", "sv": "Film" } },
+        {
+          "name": "start", "type": "dropdown", "title": { "en": "Start", "sv": "Start" },
+          "values": [
+            { "id": "resume", "title": { "en": "where I left off", "sv": "där jag slutade" } },
+            { "id": "beginning", "title": { "en": "from the beginning", "sv": "från början" } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "play_movie_by_title",
+      "title": { "en": "Play a movie by title", "sv": "Spela en film efter titel" },
+      "titleFormatted": { "en": "Play the movie titled [[title]]", "sv": "Spela filmen med titeln [[title]]" },
+      "args": [
+        { "name": "title", "type": "text", "title": { "en": "Title", "sv": "Titel" }, "placeholder": { "en": "Title", "sv": "Titel" } }
+      ]
+    },
+    {
+      "id": "play_next_episode",
+      "title": { "en": "Play the next episode of a series", "sv": "Spela nästa avsnitt av en serie" },
+      "titleFormatted": { "en": "Play the next episode of [[show]]", "sv": "Spela nästa avsnitt av [[show]]" },
+      "args": [
+        { "name": "show", "type": "autocomplete", "title": { "en": "Series", "sv": "Serie" }, "placeholder": { "en": "Series", "sv": "Serie" } }
+      ]
+    },
+    {
+      "id": "play_episode",
+      "title": { "en": "Play an episode", "sv": "Spela ett avsnitt" },
+      "titleFormatted": { "en": "Play [[episode]] of [[show]]", "sv": "Spela [[episode]] av [[show]]" },
+      "args": [
+        { "name": "show", "type": "autocomplete", "title": { "en": "Series", "sv": "Serie" }, "placeholder": { "en": "Series", "sv": "Serie" } },
+        { "name": "episode", "type": "autocomplete", "title": { "en": "Episode", "sv": "Avsnitt" }, "placeholder": { "en": "Episode", "sv": "Avsnitt" } }
+      ]
+    },
+    { "id": "stop", "title": { "en": "Stop playback", "sv": "Stoppa uppspelningen" } },
+    {
+      "id": "show_notification",
+      "title": { "en": "Show a notification", "sv": "Visa en notis" },
+      "titleFormatted": { "en": "Show the notification [[message]]", "sv": "Visa notisen [[message]]" },
+      "args": [
+        { "name": "message", "type": "text", "title": { "en": "Message", "sv": "Meddelande" }, "placeholder": { "en": "Message", "sv": "Meddelande" } }
+      ]
+    }
+  ]
+}

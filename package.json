@@ -1,0 +1,9 @@
+{
+  "name": "homey-app-kodi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Homey app for searching and playing movies in Kodi",
+  "main": "app.js",
+  "scripts": { "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=18" }
+}

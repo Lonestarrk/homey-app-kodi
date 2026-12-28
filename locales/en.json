@@ -1,0 +1,10 @@
+{
+  "watched": "watched",
+  "no_unwatched": "There are no unwatched episodes",
+  "pair": {
+    "title": "Connect to Kodi",
+    "intro": "In Kodi, go to Settings, Services, Control and turn on \"Allow remote control via HTTP\". The port, username and password are shown there.",
+    "host": "IP address", "port": "Port", "username": "Username", "password": "Password", "connect": "Connect",
+    "missing_host": "Enter Kodi's IP address"
+  }
+}

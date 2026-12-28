@@ -1,0 +1,367 @@
+{
+  "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
+  "id": "com.lonestarrk.kodi",
+  "version": "0.1.0",
+  "compatibility": ">=12.0.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "Kodi Library",
+    "sv": "Kodi-bibliotek"
+  },
+  "description": {
+    "en": "Search your Kodi library and start movies and episodes",
+    "sv": "Sök i ditt Kodi-bibliotek och starta filmer och avsnitt"
+  },
+  "category": [
+    "video"
+  ],
+  "brandColor": "#1F6F8B",
+  "permissions": [],
+  "author": {
+    "name": "Jimmy"
+  },
+  "source": "https://github.com/Lonestarrk/homey-kodi",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "flow": {
+    "triggers": [
+      {
+        "id": "playback_started",
+        "title": {
+          "en": "A title started playing",
+          "sv": "En titel började spelas"
+        },
+        "tokens": [
+          {
+            "name": "title",
+            "type": "string",
+            "title": {
+              "en": "Title",
+              "sv": "Titel"
+            },
+            "example": "Metropolis"
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
+        "id": "playback_stopped",
+        "title": {
+          "en": "Playback stopped",
+          "sv": "Uppspelningen stoppades"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "play_movie",
+        "title": {
+          "en": "Play a movie",
+          "sv": "Spela en film"
+        },
+        "titleFormatted": {
+          "en": "Play [[movie]] [[start]]",
+          "sv": "Spela [[movie]] [[start]]"
+        },
+        "hint": {
+          "en": "Search by title, genre, year or director.",
+          "sv": "Sök på titel, genre, år eller regissör."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "movie",
+            "type": "autocomplete",
+            "title": {
+              "en": "Movie",
+              "sv": "Film"
+            },
+            "placeholder": {
+              "en": "Movie",
+              "sv": "Film"
+            }
+          },
+          {
+            "name": "start",
+            "type": "dropdown",
+            "title": {
+              "en": "Start",
+              "sv": "Start"
+            },
+            "values": [
+              {
+                "id": "resume",
+                "title": {
+                  "en": "where I left off",
+                  "sv": "där jag slutade"
+                }
+              },
+              {
+                "id": "beginning",
+                "title": {
+                  "en": "from the beginning",
+                  "sv": "från början"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "play_movie_by_title",
+        "title": {
+          "en": "Play a movie by title",
+          "sv": "Spela en film efter titel"
+        },
+        "titleFormatted": {
+          "en": "Play the movie titled [[title]]",
+          "sv": "Spela filmen med titeln [[title]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "title",
+            "type": "text",
+            "title": {
+              "en": "Title",
+              "sv": "Titel"
+            },
+            "placeholder": {
+              "en": "Title",
+              "sv": "Titel"
+            }
+          }
+        ]
+      },
+      {
+        "id": "play_next_episode",
+        "title": {
+          "en": "Play the next episode of a series",
+          "sv": "Spela nästa avsnitt av en serie"
+        },
+        "titleFormatted": {
+          "en": "Play the next episode of [[show]]",
+          "sv": "Spela nästa avsnitt av [[show]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "show",
+            "type": "autocomplete",
+            "title": {
+              "en": "Series",
+              "sv": "Serie"
+            },
+            "placeholder": {
+              "en": "Series",
+              "sv": "Serie"
+            }
+          }
+        ]
+      },
+      {
+        "id": "play_episode",
+        "title": {
+          "en": "Play an episode",
+          "sv": "Spela ett avsnitt"
+        },
+        "titleFormatted": {
+          "en": "Play [[episode]] of [[show]]",
+          "sv": "Spela [[episode]] av [[show]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "show",
+            "type": "autocomplete",
+            "title": {
+              "en": "Series",
+              "sv": "Serie"
+            },
+            "placeholder": {
+              "en": "Series",
+              "sv": "Serie"
+            }
+          },
+          {
+            "name": "episode",
+            "type": "autocomplete",
+            "title": {
+              "en": "Episode",
+              "sv": "Avsnitt"
+            },
+            "placeholder": {
+              "en": "Episode",
+              "sv": "Avsnitt"
+            }
+          }
+        ]
+      },
+      {
+        "id": "stop",
+        "title": {
+          "en": "Stop playback",
+          "sv": "Stoppa uppspelningen"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
+        "id": "show_notification",
+        "title": {
+          "en": "Show a notification",
+          "sv": "Visa en notis"
+        },
+        "titleFormatted": {
+          "en": "Show the notification [[message]]",
+          "sv": "Visa notisen [[message]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "message",
+            "type": "text",
+            "title": {
+              "en": "Message",
+              "sv": "Meddelande"
+            },
+            "placeholder": {
+              "en": "Message",
+              "sv": "Meddelande"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "drivers": [
+    {
+      "name": {
+        "en": "Kodi",
+        "sv": "Kodi"
+      },
+      "class": "mediaplayer",
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "capabilities": [
+        "speaker_playing",
+        "speaker_next",
+        "speaker_prev",
+        "speaker_track",
+        "speaker_artist",
+        "speaker_duration",
+        "speaker_position",
+        "volume_set",
+        "volume_mute"
+      ],
+      "images": {
+        "small": "/drivers/kodi/assets/images/small.png",
+        "large": "/drivers/kodi/assets/images/large.png",
+        "xlarge": "/drivers/kodi/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "connect"
+        }
+      ],
+      "id": "kodi",
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Connection",
+            "sv": "Anslutning"
+          },
+          "children": [
+            {
+              "id": "host",
+              "type": "text",
+              "label": {
+                "en": "IP address",
+                "sv": "IP-adress"
+              },
+              "value": ""
+            },
+            {
+              "id": "port",
+              "type": "number",
+              "label": {
+                "en": "Port",
+                "sv": "Port"
+              },
+              "value": 8080,
+              "min": 1,
+              "max": 65535
+            },
+            {
+              "id": "username",
+              "type": "text",
+              "label": {
+                "en": "Username",
+                "sv": "Användarnamn"
+              },
+              "value": ""
+            },
+            {
+              "id": "password",
+              "type": "password",
+              "label": {
+                "en": "Password",
+                "sv": "Lösenord"
+              },
+              "value": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "watched": "sedd",
+  "no_unwatched": "Det finns inga osedda avsnitt",
+  "pair": {
+    "title": "Anslut till Kodi",
+    "intro": "Gå till Inställningar, Tjänster, Kontroll i Kodi och slå på fjärrstyrning via HTTP. Port, användarnamn och lösenord står där.",
+    "host": "IP-adress", "port": "Port", "username": "Användarnamn", "password": "Lösenord", "connect": "Anslut",
+    "missing_host": "Fyll i Kodis IP-adress"
+  }
+}
