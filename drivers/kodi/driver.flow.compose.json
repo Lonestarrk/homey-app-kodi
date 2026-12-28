@@ -180,6 +180,14 @@
         }
       ]
     },
+    {
+      "id": "download_subtitle",
+      "title": { "en": "Download a Swedish subtitle", "sv": "Ladda ner svensk text" },
+      "hint": {
+        "en": "For what is playing. Uses the subtitle services installed in Kodi, and the search is seen on the TV.",
+        "sv": "Till det som spelas. Använder texttjänsterna som är installerade i Kodi, och sökningen syns på tv:n."
+      }
+    },
     { "id": "stop", "title": { "en": "Stop playback", "sv": "Stoppa uppspelningen" } },
     {
       "id": "show_notification",

@@ -259,6 +259,24 @@ module.exports = class KodiDevice extends Homey.Device {
     this.schedulePoll(1000);
   }
 
+  /** Only on request, never by itself. A slow search goes on after the card has finished. */
+  async downloadSubtitle(wait = 8000) {
+    if (this.subtitleSearch) throw new Error('A subtitle search is already running');
+    let late = false;
+    this.subtitleSearch = this.kodi.downloadSubtitle()
+      .catch(err => {
+        if (!late) throw err;
+        this.error(err);
+        return this.kodi.notify('Homey', err.message).catch(() => {});
+      })
+      .finally(() => { this.subtitleSearch = null; });
+    let timer;
+    await Promise.race([
+      this.subtitleSearch,
+      new Promise(resolve => { timer = this.homey.setTimeout(() => { late = true; resolve(); }, wait); }),
+    ]).finally(() => this.homey.clearTimeout(timer));
+  }
+
   async skip(seconds) {
     await this.kodi.skip(Math.round(seconds));
     this.schedulePoll(1000);

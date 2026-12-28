@@ -16,6 +16,8 @@ Flow actions:
   It can be shown on the TV: Kodi opens the movie's page, or shows a notification if something is playing
 - **Play the suggested movie**
 - **Skip forward or back** a number of minutes
+- **Download a Swedish subtitle** for what is playing. Needs a subtitle service in Kodi, such as OpenSubtitles.com;
+  Kodi's subtitle search is seen on the TV for a few seconds. Subtitles are never downloaded unless this card runs
 - **Change chapter**: next or previous, or a big step if the video has no chapters
 - **Play the next episode of a series**, picked from a list or by name as text
 - **Play an episode**
