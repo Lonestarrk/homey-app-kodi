@@ -1,6 +1,11 @@
 {
   "watched": "watched",
   "no_unwatched": "There are no unwatched episodes",
+  "empty_library": "The Kodi library has no movies",
+  "no_unwatched_movie": "No unwatched movie matches",
+  "no_good_movie": "No unwatched movie is rated that high",
+  "no_ratings": "The ratings are missing in Kodi. Add an OMDb key in the device settings, or choose another source",
+  "no_suggestion": "No movie has been suggested yet",
   "pair": {
     "title": "Connect to Kodi",
     "intro": "In Kodi, go to Settings, Services, Control and turn on \"Allow remote control via HTTP\". The port, username and password are shown there.",

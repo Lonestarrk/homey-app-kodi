@@ -10,11 +10,13 @@ class Base { log() {} error(e) { throw e; } }
 const load = Module._load;
 Module._load = (name, ...rest) => (name === 'homey' ? { App: Base, Driver: Base, Device: Base } : load(name, ...rest));
 const KodiClient = require('../lib/KodiClient');
-const { nextEpisode } = require('../lib/search');
+const { nextEpisode, findOne, search } = require('../lib/search');
+const { fromKodi, scoreFor, parseOmdb, OmdbClient } = require('../lib/ratings');
 const Device = require('../drivers/kodi/device');
 const Driver = require('../drivers/kodi/driver');
 
-const movies = [
+let movies = [];
+const library = [
   { movieid: 1, title: 'Alien', year: 1979, genre: ['Horror'], director: ['Ridley Scott'], runtime: 7020, playcount: 1 },
   { movieid: 2, title: 'Aliens', year: 1986, genre: ['Action'], director: ['James Cameron'], runtime: 8220, playcount: 0 },
   { movieid: 3, title: 'Amélie', year: 2001, genre: ['Comedy'], director: ['Jean-Pierre Jeunet'], runtime: 7320, playcount: 0 },
@@ -35,6 +37,7 @@ const replies = {
   'VideoLibrary.GetEpisodes': () => ({ episodes: episodes.slice() }),
   'Player.Open': () => 'OK',
   'Player.Stop': () => 'OK',
+  'Input.ExecuteAction': () => 'OK',
   'Player.GetActivePlayers': () => (playing ? [{ playerid: 1, type: 'video' }] : []),
   'Application.GetProperties': () => ({ volume: 40, muted: false }),
   'Player.GetItem': () => ({ item: { id: 1, type: 'movie', title: 'Alien', year: 1979 } }),
@@ -59,7 +62,7 @@ before(async () => {
   settings = { host: '127.0.0.1', port: server.address().port, username: 'kodi', password: 's3cret' };
 });
 after(() => server.close());
-beforeEach(() => { calls = []; playing = false; });
+beforeEach(() => { calls = []; playing = false; movies = library; });
 
 function makeDevice(triggers = []) {
   const device = new Device();
@@ -185,4 +188,122 @@ test('fails clearly when nothing is playing or a method is missing', async () =>
   const kodi = new KodiClient(settings);
   await assert.rejects(kodi.control('Player.Stop'), /Nothing is playing/);
   await assert.rejects(kodi.call('No.Such'), /Method not found/);
+});
+
+test('finds titles that are slightly wrong, but does not guess', () => {
+  const list = [
+    'The Matrix', 'The Matrix Reloaded', 'Interstellar', 'Rocky', 'Rocky IV', 'Beat', 'Shrek', 'Blade Runner 2049',
+    'The Lord of the Rings: The Fellowship of the Ring', 'The Lord of the Rings: The Two Towers',
+  ].map((title, i) => ({ movieid: i, title, year: 1990 + i }));
+  const found = query => findOne(list, query).title;
+  assert.strictEqual(found('matrix'), 'The Matrix');
+  assert.strictEqual(found('Intersteler'), 'Interstellar');
+  assert.strictEqual(found('inter stellar'), 'Interstellar');
+  assert.strictEqual(found('Schrek'), 'Shrek');
+  assert.strictEqual(found('rocky 4'), 'Rocky IV');
+  assert.strictEqual(found('blade runer 2049'), 'Blade Runner 2049');
+  assert.strictEqual(found('lord of the rings felowship'), 'The Lord of the Rings: The Fellowship of the Ring');
+  assert.throws(() => found('rocky 3'), /not in the Kodi library/);
+  assert.throws(() => found('Heat'), /Did you mean: Beat/);
+  assert.throws(() => found('lord of the rings'), /several titles/);
+  assert.deepStrictEqual(search(list, 'intrestellar').map(m => m.title), ['Interstellar']);
+  assert.strictEqual(findOne(library, 'Dune (2021)').movieid, 5);
+});
+
+test('lists movies', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const list = (query, max) => cards.find_movies.run({ device, query, max });
+  assert.deepStrictEqual(await list('alien', 1), { titles: 'Alien (1979)', first: 'Alien (1979)', count: 2 });
+  assert.deepStrictEqual(await list('dune', 10), { titles: 'Dune (1984)\nDune (2021)', first: 'Dune (1984)', count: 2 });
+  assert.strictEqual((await list(undefined, 3)).titles, 'Alien (1979)\nAliens (1986)\nAmélie (2001)');
+  assert.deepStrictEqual(await list('qqqq', 10), { titles: '', first: '', count: 0 });
+});
+
+test('finds a movie that was just added, and reports an empty library', async () => {
+  const device = makeDevice();
+  await device.onInit();
+  movies = [];
+  await assert.rejects(device.playMovieByTitle('Heat'), /empty_library/);
+  movies = library;
+  await assert.rejects(device.playMovieByTitle('Heat'), /not in the Kodi library/);
+  movies = [...library, { movieid: 9, title: 'Heat', year: 1995 }];
+  await device.playMovieByTitle('Heat');
+  assert.strictEqual(opened()[0].item.movieid, 9);
+});
+
+const rated = [
+  { movieid: 1, title: 'Seen', year: 2000, genre: ['Drama'], playcount: 1, ratings: { imdb: { rating: 9.5 } } },
+  { movieid: 2, title: 'Good', year: 2001, genre: ['Drama'], runtime: 6000, playcount: 0, ratings: { imdb: { rating: 8.1 } } },
+  { movieid: 3, title: 'Bad', year: 2002, genre: ['Drama'], playcount: 0, ratings: { imdb: { rating: 4 } } },
+  { movieid: 4, title: 'Space', year: 2003, genre: ['Science Fiction'], playcount: 0, ratings: { imdb: { rating: 8.5 } } },
+];
+
+test('reads ratings from Kodi and OMDb', async () => {
+  const movie = { rating: 6.6, ratings: { imdb: { rating: 7.5 }, tomatometerallcritics: { rating: 93 }, tomatometerallaudience: { rating: 10 }, metacritic: { rating: 0 } } };
+  assert.deepStrictEqual(fromKodi(movie), { rottentomatoes: 93, imdb: 75 });
+  assert.strictEqual(scoreFor(movie, fromKodi(movie), 'any'), 84);
+  assert.strictEqual(scoreFor(movie, {}, 'any'), 66);
+  assert.strictEqual(scoreFor(movie, {}, 'imdb'), null);
+  assert.deepStrictEqual(parseOmdb({ Ratings: [
+    { Source: 'Internet Movie Database', Value: '8.0/10' },
+    { Source: 'Rotten Tomatoes', Value: '93%' },
+    { Source: 'Metacritic', Value: 'N/A' },
+  ] }), { imdb: 80, rottentomatoes: 93 });
+
+  const urls = [];
+  const omdb = new OmdbClient('k');
+  omdb.get = async url => { urls.push(new URL(url)); return { status: 200, body: '{"Response":"False","Error":"Movie not found!"}' }; };
+  assert.deepStrictEqual(await omdb.lookup({ title: 'A & B', year: 1999 }), {});
+  await omdb.lookup({ title: 'A', uniqueid: { imdb: 'tt1' } });
+  assert.strictEqual(urls[0].searchParams.get('t'), 'A & B');
+  assert.strictEqual(urls[1].searchParams.get('i'), 'tt1');
+  omdb.get = async () => ({ status: 401, body: '{"Error":"Invalid API key!"}' });
+  await assert.rejects(omdb.lookup({ title: 'A' }), /Invalid API key/);
+});
+
+test('suggests unwatched movies with good ratings and plays the suggestion', async () => {
+  movies = rated;
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const suggest = args => cards.suggest_movie.run({ device, source: 'imdb', minimum: 80, ...args });
+  await assert.rejects(cards.play_suggested_movie.run({ device }), /no_suggestion/);
+  const first = await suggest();
+  const second = await suggest();
+  assert.deepStrictEqual([first.title, second.title].sort(), ['Good (2001)', 'Space (2003)']);
+  assert.strictEqual((await suggest({ genre: 'drama' })).title, 'Good (2001)');
+  assert.deepStrictEqual(await suggest({ genre: 'dramma' }), { title: 'Good (2001)', genre: 'Drama', runtime: 100, rating: 81 });
+  await cards.play_suggested_movie.run({ device });
+  assert.strictEqual(opened()[0].item.movieid, 2);
+  await assert.rejects(suggest({ genre: 'western' }), /no_unwatched_movie/);
+  await assert.rejects(suggest({ minimum: 99 }), /no_good_movie/);
+  assert.strictEqual(device.omdb, null);
+  await assert.rejects(suggest({ source: 'rottentomatoes' }), /no_ratings/);
+});
+
+test('looks up missing ratings once when there is an OMDb key', async () => {
+  movies = rated;
+  const device = makeDevice();
+  device.getSettings = () => ({ ...settings, omdb_key: 'k' });
+  await device.onInit();
+  const asked = [];
+  device.omdb.lookup = async m => { asked.push(m.movieid); return m.movieid === 3 ? { rottentomatoes: 91 } : {}; };
+  const choice = { source: 'rottentomatoes', minimum: 90 };
+  assert.strictEqual((await device.suggestMovie(choice)).title, 'Bad (2002)');
+  assert.strictEqual((await device.suggestMovie(choice)).rating, 91);
+  assert.deepStrictEqual(asked.sort(), [2, 3, 4]);
+});
+
+test('changes chapter', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  await assert.rejects(cards.skip_chapter.run({ device, direction: 'next' }), /Nothing is playing/);
+  playing = true;
+  await cards.skip_chapter.run({ device, direction: 'next' });
+  await cards.skip_chapter.run({ device, direction: 'previous' });
+  assert.deepStrictEqual(calls.filter(c => c.method === 'Input.ExecuteAction').map(c => c.params.action),
+    ['chapterorbigstepforward', 'chapterorbigstepback']);
 });

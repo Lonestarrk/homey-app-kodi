@@ -7,7 +7,12 @@ A Homey app for searching your Kodi library and starting movies and episodes.
 Flow actions:
 
 - **Play a movie**: search by title, genre, year or director, and resume or start over
-- **Play a movie by title**: takes text, so it works with tags. It fails rather than guesses if several titles match
+- **Play a movie by title**: takes text, so it works with tags. Small mistakes are fine, but it fails rather than
+  guesses if several titles fit
+- **Get a list of movies**: the matches as tags, for Advanced Flow
+- **Suggest an unwatched movie**: by genre and lowest rating on Rotten Tomatoes, IMDb, Metacritic, TMDB or the average
+- **Play the suggested movie**
+- **Change chapter**: next or previous, or a big step if the video has no chapters
 - **Play the next episode of a series**
 - **Play an episode**
 - **Stop playback**
@@ -16,6 +21,13 @@ Flow actions:
 Flow triggers: a title started playing, and playback stopped.
 
 The device also has play/pause, next, previous, volume, mute and what is playing now.
+
+## Ratings
+
+Ratings are in percent, so 7.5 on IMDb is 75. They come from your Kodi library (Kodi 17 or later), and which ones it
+has depends on the scraper you use. Rotten Tomatoes is often missing. To look up missing ratings, get a free key at
+[omdbapi.com](https://www.omdbapi.com/apikey.aspx) and enter it in the device settings. The app then sends the IMDb id,
+or the title and year, of movies without a rating to OMDb. Without a key, nothing is sent outside your network.
 
 ## Install
 
@@ -41,4 +53,7 @@ The password is stored in the device settings on your Homey, and is sent to Kodi
 `npm test` runs the tests against a fake Kodi server. `homey app validate` checks the manifest.
 `app.json` is generated from `.homeycompose` and `drivers/*/`, so do not edit it by hand.
 
-This project is not affiliated with Kodi or Homey.
+Changes are planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec): `openspec/specs` says what the app does, and
+`openspec/changes` holds the proposal, design and tasks of each change.
+
+This project is not affiliated with Kodi, Homey, OMDb or the rating services.

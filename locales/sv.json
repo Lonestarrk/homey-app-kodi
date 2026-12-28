@@ -1,6 +1,11 @@
 {
   "watched": "sedd",
   "no_unwatched": "Det finns inga osedda avsnitt",
+  "empty_library": "Det finns inga filmer i Kodis bibliotek",
+  "no_unwatched_movie": "Ingen osedd film matchar",
+  "no_good_movie": "Ingen osedd film har så högt betyg",
+  "no_ratings": "Betygen saknas i Kodi. Lägg in en OMDb-nyckel i enhetens inställningar, eller välj en annan källa",
+  "no_suggestion": "Ingen film har föreslagits än",
   "pair": {
     "title": "Anslut till Kodi",
     "intro": "Gå till Inställningar, Tjänster, Kontroll i Kodi och slå på fjärrstyrning via HTTP. Port, användarnamn och lösenord står där.",

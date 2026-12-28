@@ -16,6 +16,10 @@ module.exports = class KodiDriver extends Homey.Driver {
     const playByTitle = flow.getActionCard('play_movie_by_title');
     playByTitle.registerRunListener(args => args.device.playMovieByTitle(args.title));
 
+    flow.getActionCard('find_movies').registerRunListener(args => args.device.findMovies(args.query, args.max));
+    flow.getActionCard('suggest_movie').registerRunListener(args => args.device.suggestMovie(args));
+    flow.getActionCard('play_suggested_movie').registerRunListener(args => args.device.playSuggestedMovie());
+
     const playNext = flow.getActionCard('play_next_episode');
     playNext.registerArgumentAutocompleteListener('show', showSearch);
     playNext.registerRunListener(args => args.device.playNextEpisode(args.show.id));
@@ -27,6 +31,8 @@ module.exports = class KodiDriver extends Homey.Driver {
     ));
     playEpisode.registerRunListener(args => args.device.playEpisode(args.episode.id));
 
+    flow.getActionCard('skip_chapter')
+      .registerRunListener(args => args.device.skipChapter(args.direction !== 'previous'));
     flow.getActionCard('stop').registerRunListener(args => args.device.stop());
     flow.getActionCard('show_notification').registerRunListener(args => args.device.notify(args.message));
   }

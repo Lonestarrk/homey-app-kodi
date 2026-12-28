@@ -161,6 +161,280 @@
         ]
       },
       {
+        "id": "find_movies",
+        "title": {
+          "en": "Get a list of movies",
+          "sv": "Hämta en lista på filmer"
+        },
+        "titleFormatted": {
+          "en": "Get at most [[max]] movies matching [[query]]",
+          "sv": "Hämta högst [[max]] filmer som matchar [[query]]"
+        },
+        "hint": {
+          "en": "Search by title, genre, year or director. Small mistakes are fine. Leave the search empty to list everything. The list can be used in Advanced Flow.",
+          "sv": "Sök på titel, genre, år eller regissör. Det gör inget om det blir lite fel. Lämna sökningen tom för att lista allt. Listan kan användas i Avancerat flöde."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "query",
+            "type": "text",
+            "required": false,
+            "title": {
+              "en": "Search",
+              "sv": "Sökning"
+            },
+            "placeholder": {
+              "en": "Search",
+              "sv": "Sökning"
+            }
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "min": 1,
+            "max": 100,
+            "step": 1,
+            "value": 10,
+            "title": {
+              "en": "At most",
+              "sv": "Högst"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "titles",
+            "type": "string",
+            "title": {
+              "en": "Movies",
+              "sv": "Filmer"
+            },
+            "example": {
+              "en": "Metropolis (1927)"
+            }
+          },
+          {
+            "name": "first",
+            "type": "string",
+            "title": {
+              "en": "Best match",
+              "sv": "Bästa träff"
+            },
+            "example": {
+              "en": "Metropolis (1927)"
+            }
+          },
+          {
+            "name": "count",
+            "type": "number",
+            "title": {
+              "en": "Number of matches",
+              "sv": "Antal träffar"
+            },
+            "example": 1
+          }
+        ]
+      },
+      {
+        "id": "suggest_movie",
+        "title": {
+          "en": "Suggest an unwatched movie",
+          "sv": "Föreslå en osedd film"
+        },
+        "titleFormatted": {
+          "en": "Suggest an unwatched movie in [[genre]] with at least [[minimum]] % on [[source]]",
+          "sv": "Föreslå en osedd film i [[genre]] med minst [[minimum]] % på [[source]]"
+        },
+        "hint": {
+          "en": "All ratings are in percent, so 7.5 on IMDb is 75. Leave the genre empty for any genre.",
+          "sv": "Alla betyg anges i procent, så 7,5 på IMDb är 75. Lämna genren tom för alla genrer."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "genre",
+            "type": "text",
+            "required": false,
+            "title": {
+              "en": "Genre",
+              "sv": "Genre"
+            },
+            "placeholder": {
+              "en": "any genre",
+              "sv": "valfri genre"
+            }
+          },
+          {
+            "name": "minimum",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "value": 75,
+            "title": {
+              "en": "Lowest rating",
+              "sv": "Lägsta betyg"
+            }
+          },
+          {
+            "name": "source",
+            "type": "dropdown",
+            "title": {
+              "en": "Source",
+              "sv": "Källa"
+            },
+            "values": [
+              {
+                "id": "any",
+                "title": {
+                  "en": "average",
+                  "sv": "genomsnitt"
+                }
+              },
+              {
+                "id": "rottentomatoes",
+                "title": {
+                  "en": "Rotten Tomatoes"
+                }
+              },
+              {
+                "id": "imdb",
+                "title": {
+                  "en": "IMDb"
+                }
+              },
+              {
+                "id": "metacritic",
+                "title": {
+                  "en": "Metacritic"
+                }
+              },
+              {
+                "id": "tmdb",
+                "title": {
+                  "en": "TMDB"
+                }
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "name": "title",
+            "type": "string",
+            "title": {
+              "en": "Title",
+              "sv": "Titel"
+            },
+            "example": {
+              "en": "Metropolis (1927)"
+            }
+          },
+          {
+            "name": "genre",
+            "type": "string",
+            "title": {
+              "en": "Genre",
+              "sv": "Genre"
+            },
+            "example": {
+              "en": "Drama"
+            }
+          },
+          {
+            "name": "runtime",
+            "type": "number",
+            "title": {
+              "en": "Minutes",
+              "sv": "Minuter"
+            },
+            "example": 153
+          },
+          {
+            "name": "rating",
+            "type": "number",
+            "title": {
+              "en": "Rating in percent",
+              "sv": "Betyg i procent"
+            },
+            "example": 83
+          }
+        ]
+      },
+      {
+        "id": "play_suggested_movie",
+        "title": {
+          "en": "Play the suggested movie",
+          "sv": "Spela den föreslagna filmen"
+        },
+        "hint": {
+          "en": "Plays the movie that was suggested last.",
+          "sv": "Spelar filmen som föreslogs senast."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
+        "id": "skip_chapter",
+        "title": {
+          "en": "Change chapter",
+          "sv": "Byt kapitel"
+        },
+        "titleFormatted": {
+          "en": "Go to the [[direction]] chapter",
+          "sv": "Gå till [[direction]] kapitel"
+        },
+        "hint": {
+          "en": "If the video has no chapters, Kodi takes a big step forward or back instead.",
+          "sv": "Om videon saknar kapitel hoppar Kodi en bit framåt eller bakåt i stället."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "direction",
+            "type": "dropdown",
+            "title": {
+              "en": "Direction",
+              "sv": "Riktning"
+            },
+            "values": [
+              {
+                "id": "next",
+                "title": {
+                  "en": "next",
+                  "sv": "nästa"
+                }
+              },
+              {
+                "id": "previous",
+                "title": {
+                  "en": "previous",
+                  "sv": "föregående"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
         "id": "play_next_episode",
         "title": {
           "en": "Play the next episode of a series",
@@ -358,6 +632,28 @@
                 "sv": "Lösenord"
               },
               "value": ""
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Ratings",
+            "sv": "Betyg"
+          },
+          "children": [
+            {
+              "id": "omdb_key",
+              "type": "password",
+              "label": {
+                "en": "OMDb key (optional)",
+                "sv": "OMDb-nyckel (valfri)"
+              },
+              "value": "",
+              "hint": {
+                "en": "Used to look up ratings that Kodi does not have, such as Rotten Tomatoes. Get a free key at omdbapi.com.",
+                "sv": "Används för att slå upp betyg som Kodi saknar, till exempel från Rotten Tomatoes. Skaffa en gratis nyckel på omdbapi.com."
+              }
             }
           ]
         }

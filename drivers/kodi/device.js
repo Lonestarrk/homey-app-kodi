@@ -2,17 +2,22 @@
 
 const Homey = require('homey');
 const KodiClient = require('../../lib/KodiClient');
-const { search, findOne, nextEpisode } = require('../../lib/search');
+const { search, findOne, hasGenre, displayName, nextEpisode } = require('../../lib/search');
+const { fromKodi, scoreFor, OmdbClient } = require('../../lib/ratings');
 
 const POLL_INTERVAL = 5000;
 const LIBRARY_TTL = 5 * 60 * 1000;
 const MAX_RESULTS = 50;
+// A flow card has to finish within 10 seconds.
+const LOOKUP_TIME = 5000;
+const LOOKUPS_AT_ONCE = 5;
+const MAX_LOOKUPS = 50;
 
 module.exports = class KodiDevice extends Homey.Device {
 
   async onInit() {
-    this.cache = {};
     this.lastKey = undefined;
+    this.suggested = new Set();
     this.connect(this.getSettings());
 
     this.registerCapabilityListener('speaker_playing', play => this.setPlaying(play));
@@ -38,7 +43,10 @@ module.exports = class KodiDevice extends Homey.Device {
 
   connect(settings) {
     this.kodi = new KodiClient(settings);
+    this.omdb = settings.omdb_key ? new OmdbClient(settings.omdb_key.trim()) : null;
     this.cache = {};
+    this.lookups = new Map();
+    this.suggestion = null;
   }
 
   // --- Library ---
@@ -55,6 +63,26 @@ module.exports = class KodiDevice extends Homey.Device {
     return this.cached('movies', () => this.kodi.getMovies());
   }
 
+  /** The movies, or an error that says so if Kodi's library has none. */
+  async moviesOrFail() {
+    const movies = await this.movies();
+    if (movies.length) return movies;
+    delete this.cache.movies;
+    throw new Error(this.homey.__('empty_library'));
+  }
+
+  /** Finds one movie. The list may be a few minutes old, so a miss is checked against a fresh one. */
+  async findMovie(title) {
+    const cached = Boolean(this.cache.movies);
+    try {
+      return findOne(await this.moviesOrFail(), title);
+    } catch (err) {
+      if (!err.notFound || !cached) throw err;
+      delete this.cache.movies;
+      return findOne(await this.moviesOrFail(), title);
+    }
+  }
+
   shows() {
     return this.cached('shows', () => this.kodi.getShows());
   }
@@ -62,7 +90,7 @@ module.exports = class KodiDevice extends Homey.Device {
   async searchMovies(query) {
     return search(await this.movies(), query).slice(0, MAX_RESULTS).map(movie => ({
       id: String(movie.movieid),
-      name: movie.year ? `${movie.title} (${movie.year})` : movie.title,
+      name: displayName(movie),
       description: [
         (movie.genre || []).join(', '),
         movie.runtime ? `${Math.round(movie.runtime / 60)} min` : '',
@@ -90,6 +118,70 @@ module.exports = class KodiDevice extends Homey.Device {
     }));
   }
 
+  async findMovies(query, max) {
+    const found = search(await this.moviesOrFail(), query);
+    const names = found.slice(0, Number(max) || 10).map(displayName);
+    return { titles: names.join('\n'), first: names[0] || '', count: found.length };
+  }
+
+  // --- Suggestions ---
+
+  scores(movie) {
+    return { ...this.lookups.get(movie.movieid), ...fromKodi(movie) };
+  }
+
+  /** Suggests a random unwatched movie that is rated well enough, and remembers it. */
+  async suggestMovie({ genre, source = 'any', minimum = 0 }) {
+    const unwatched = (await this.moviesOrFail()).filter(m => !m.playcount && hasGenre(m, genre));
+    if (!unwatched.length) throw new Error(this.homey.__('no_unwatched_movie'));
+
+    // Suggest something new each time, until every match has been suggested.
+    let pick = await this.pickMovie(unwatched.filter(m => !this.suggested.has(m.movieid)), source, minimum);
+    if (!pick) {
+      const again = unwatched.filter(m => this.suggested.has(m.movieid));
+      again.forEach(m => this.suggested.delete(m.movieid));
+      pick = await this.pickMovie(again, source, minimum);
+    }
+    if (!pick) {
+      const rated = unwatched.some(m => scoreFor(m, this.scores(m), source));
+      throw new Error(this.homey.__(rated ? 'no_good_movie' : 'no_ratings'));
+    }
+
+    this.suggested.add(pick.movieid);
+    this.suggestion = pick;
+    return {
+      title: displayName(pick),
+      genre: (pick.genre || []).join(', '),
+      runtime: Math.round((pick.runtime || 0) / 60),
+      rating: scoreFor(pick, this.scores(pick), source) || 0,
+    };
+  }
+
+  async pickMovie(movies, source, minimum) {
+    const isGood = m => !minimum || scoreFor(m, this.scores(m), source) >= minimum;
+    const random = list => list[Math.floor(Math.random() * list.length)];
+    const good = movies.filter(isGood);
+    if (good.length || !this.omdb || source === 'tmdb') return random(good);
+
+    // Ask OMDb about movies without a rating, a few at a time, until one is good enough.
+    const unknown = movies.filter(m => !this.lookups.has(m.movieid) && !scoreFor(m, this.scores(m), source))
+      .map(m => [Math.random(), m]).sort((a, b) => a[0] - b[0]).map(x => x[1])
+      .slice(0, MAX_LOOKUPS);
+    const deadline = Date.now() + LOOKUP_TIME;
+    while (unknown.length && Date.now() < deadline) {
+      const batch = unknown.splice(0, LOOKUPS_AT_ONCE);
+      await Promise.all(batch.map(async m => this.lookups.set(m.movieid, await this.omdb.lookup(m))));
+      const hits = batch.filter(isGood);
+      if (hits.length) return random(hits);
+    }
+    return undefined;
+  }
+
+  async playSuggestedMovie() {
+    if (!this.suggestion) throw new Error(this.homey.__('no_suggestion'));
+    await this.playMovie(this.suggestion.movieid, true);
+  }
+
   // --- Playback ---
 
   async playMovie(id, resume) {
@@ -98,7 +190,7 @@ module.exports = class KodiDevice extends Homey.Device {
   }
 
   async playMovieByTitle(title) {
-    await this.playMovie(findOne(await this.movies(), title).movieid, true);
+    await this.playMovie((await this.findMovie(title)).movieid, true);
   }
 
   async playEpisode(id) {
@@ -114,6 +206,11 @@ module.exports = class KodiDevice extends Homey.Device {
 
   async setPlaying(play) {
     await this.kodi.control('Player.PlayPause', { play });
+  }
+
+  async skipChapter(forward) {
+    await this.kodi.skipChapter(forward);
+    this.schedulePoll(1000);
   }
 
   async stop() {

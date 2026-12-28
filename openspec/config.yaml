@@ -1,0 +1,9 @@
+schema: spec-driven
+
+context: |
+  Everything a user sees exists in English and Swedish.
+  A flow card has to finish within about 10 seconds.
+  Action tokens only work in Homey's Advanced Flow, so a feature must not depend on them alone.
+  Kodi is never exposed to the internet; the app talks to it over HTTP on the local network.
+  Changes go directly to main, without pull requests.
+  The owner tests on a real Homey and Kodi in larger batches. Say in the design what is only tested against fakes.

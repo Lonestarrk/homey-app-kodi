@@ -8,5 +8,18 @@
       { "id": "username", "type": "text", "label": { "en": "Username", "sv": "Användarnamn" }, "value": "" },
       { "id": "password", "type": "password", "label": { "en": "Password", "sv": "Lösenord" }, "value": "" }
     ]
+  },
+  {
+    "type": "group",
+    "label": { "en": "Ratings", "sv": "Betyg" },
+    "children": [
+      {
+        "id": "omdb_key", "type": "password", "label": { "en": "OMDb key (optional)", "sv": "OMDb-nyckel (valfri)" }, "value": "",
+        "hint": {
+          "en": "Used to look up ratings that Kodi does not have, such as Rotten Tomatoes. Get a free key at omdbapi.com.",
+          "sv": "Används för att slå upp betyg som Kodi saknar, till exempel från Rotten Tomatoes. Skaffa en gratis nyckel på omdbapi.com."
+        }
+      }
+    ]
   }
 ]
