@@ -16,6 +16,10 @@
     "title": "Anslut till Kodi",
     "intro": "Gå till Inställningar, Tjänster, Kontroll i Kodi och slå på fjärrstyrning via HTTP. Port, användarnamn och lösenord står där.",
     "host": "IP-adress", "port": "Port", "username": "Användarnamn", "password": "Lösenord", "connect": "Anslut",
+    "searching": "Letar efter Kodi i nätverket…",
+    "was_found": "Kodi hittades. Fyll i användarnamnet och lösenordet från Kodi.",
+    "not_found": "Kodi hittades inte i nätverket. Fyll i IP-adressen, som står i Kodi under Inställningar, Systeminformation.",
+    "found": "Välj Kodi",
     "missing_host": "Fyll i Kodis IP-adress"
   }
 }

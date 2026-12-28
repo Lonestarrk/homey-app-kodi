@@ -788,5 +788,15 @@
         }
       ]
     }
-  ]
+  ],
+  "discovery": {
+    "kodi": {
+      "type": "mdns-sd",
+      "mdns-sd": {
+        "name": "xbmc-jsonrpc-h",
+        "protocol": "tcp"
+      },
+      "id": "{{txt.uuid}}"
+    }
+  }
 }

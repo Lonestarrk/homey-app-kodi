@@ -42,6 +42,11 @@ module.exports = class KodiDriver extends Homey.Driver {
   }
 
   async onPair(session) {
+    session.setHandler('discover', async () => {
+      const results = this.homey.discovery.getStrategy('kodi').getDiscoveryResults();
+      return Object.values(results).map(({ name, address, port }) => ({ name: name || 'Kodi', host: address, port }));
+    });
+
     session.setHandler('connect', async input => {
       const settings = {
         host: String(input.host || '').trim(),

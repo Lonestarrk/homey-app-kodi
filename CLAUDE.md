@@ -37,6 +37,7 @@ openspec validate --all --strict
 - `GUI.ActivateWindow` with `videodb://movies/titles/<id>?showinfo=true` opens a movie's page. Kodi does not document it.
 - An open page has to be closed first, or it keeps showing the old movie and covers a video that starts.
 - An open Kodi dialog blocks the page; the app then shows a notification instead.
+- Homey: pairing pages run their script directly with the global `Homey`. `onHomeyReady` is only for settings pages.
 - A movie gets a new id when it is refreshed in Kodi.
 
 ## Handover, 2026-12-28
@@ -47,7 +48,8 @@ Tried on Kodi 20.5 on Linux with a small test library: movie list, favorites, su
 episode by series name, pause, chapters both ways, notifications with a poster and the information page.
 
 Not tried yet:
-1. Anything on a Homey: pairing, the flow cards, device controls, and the timeline text from the favorites card.
+1. Anything on a Homey beyond opening the pairing page. Its Connect button did nothing on the first run, which is
+   fixed but not tried again; finding Kodi with mDNS is only tested with made-up results. Then the flow cards, device controls, and the timeline text from the favorites card.
 2. OMDb with a real key, including how many lookups fit in the time limit of a card.
 3. Other Kodi versions and skins, and a library of normal size.
 

@@ -1,31 +1,12 @@
-<script type="application/javascript">
-  function onHomeyReady(Homey) {
-    Homey.setTitle(Homey.__('pair.title'));
-    const button = document.getElementById('connect');
-    button.addEventListener('click', async () => {
-      if (button.disabled) return;
-      button.disabled = true;
-      Homey.showLoadingOverlay();
-      try {
-        const value = id => document.getElementById(id).value;
-        const device = await Homey.emit('connect', {
-          host: value('host'), port: value('port'), username: value('username'), password: value('password'),
-        });
-        await Homey.createDevice(device);
-        Homey.done();
-      } catch (err) {
-        Homey.hideLoadingOverlay();
-        Homey.alert(err.message || String(err), 'error');
-        button.disabled = false;
-      }
-    });
-  }
-</script>
-
 <p data-i18n="pair.intro"></p>
+<p id="status"></p>
+<div class="homey-form-group" id="found-group" style="display: none">
+  <label class="homey-form-label" for="found" data-i18n="pair.found"></label>
+  <select class="homey-form-select" id="found"></select>
+</div>
 <div class="homey-form-group">
   <label class="homey-form-label" for="host" data-i18n="pair.host"></label>
-  <input class="homey-form-input" id="host" type="text" placeholder="192.168.1.50" autocomplete="off" autocapitalize="off">
+  <input class="homey-form-input" id="host" type="text" autocomplete="off" autocapitalize="off">
 </div>
 <div class="homey-form-group">
   <label class="homey-form-label" for="port" data-i18n="pair.port"></label>
@@ -40,3 +21,60 @@
   <input class="homey-form-input" id="password" type="password" autocomplete="off">
 </div>
 <button class="homey-button-primary-full" id="connect" data-i18n="pair.connect"></button>
+
+<script type="application/javascript">
+  // Homey is available at once here. onHomeyReady is only called on settings pages.
+  (function () {
+    const $ = id => document.getElementById(id);
+    let typed = false;
+
+    Homey.setTitle(Homey.__('pair.title'));
+    ['host', 'port'].forEach(id => $(id).addEventListener('input', () => { typed = true; }));
+
+    $('connect').addEventListener('click', async () => {
+      const button = $('connect');
+      if (button.disabled) return;
+      button.disabled = true;
+      Homey.showLoadingOverlay();
+      try {
+        const device = await Homey.emit('connect', {
+          host: $('host').value, port: $('port').value, username: $('username').value, password: $('password').value,
+        });
+        await Homey.createDevice(device);
+        Homey.done();
+      } catch (err) {
+        Homey.hideLoadingOverlay();
+        Homey.alert(err.message || String(err), 'error');
+        button.disabled = false;
+      }
+    });
+
+    function use(kodi) {
+      $('host').value = kodi.host;
+      $('port').value = kodi.port;
+    }
+
+    function show(list) {
+      $('status').textContent = Homey.__(list.length ? 'pair.was_found' : 'pair.not_found');
+      if (!list.length) return;
+      if (list.length > 1) {
+        list.forEach((kodi, i) => $('found').add(new Option(`${kodi.name} (${kodi.host})`, i)));
+        $('found').addEventListener('change', () => use(list[$('found').value]));
+        $('found-group').style.display = '';
+      }
+      if (!typed) use(list[0]);
+    }
+
+    // Homey may need some seconds to find Kodi.
+    async function discover() {
+      $('status').textContent = Homey.__('pair.searching');
+      for (let i = 0; i < 5; i++) {
+        const list = await Homey.emit('discover', {}).catch(() => []);
+        if (list.length) return show(list);
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+      return show([]);
+    }
+    discover();
+  }());
+</script>

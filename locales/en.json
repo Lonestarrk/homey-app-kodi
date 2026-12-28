@@ -16,6 +16,10 @@
     "title": "Connect to Kodi",
     "intro": "In Kodi, go to Settings, Services, Control and turn on \"Allow remote control via HTTP\". The port, username and password are shown there.",
     "host": "IP address", "port": "Port", "username": "Username", "password": "Password", "connect": "Connect",
+    "searching": "Looking for Kodi on your network…",
+    "was_found": "Kodi was found. Enter the username and password from Kodi.",
+    "not_found": "Kodi was not found on the network. Enter its IP address, which is shown in Kodi under Settings, System information.",
+    "found": "Choose Kodi",
     "missing_host": "Enter Kodi's IP address"
   }
 }

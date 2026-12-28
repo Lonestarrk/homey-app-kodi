@@ -46,7 +46,8 @@ homey app install
 ```
 
 In Kodi, go to Settings > Services > Control and turn on "Allow remote control via HTTP". Set a username and a
-password there. Then add the Kodi device in the Homey app with Kodi's IP address, port, username and password.
+password there. Then add the Kodi device in the Homey app. It looks for Kodi on your network and fills in the address;
+enter the username and password. If Kodi is not found, enter its IP address and port too.
 Give Kodi a fixed IP address in your router, or update the address in the device settings when it changes.
 
 The password is stored in the device settings on your Homey, and is sent to Kodi over plain HTTP on your own network.

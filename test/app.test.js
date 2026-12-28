@@ -188,8 +188,14 @@ test('reports state and triggers flows on changes only', async () => {
 
 test('pairing checks the connection', async () => {
   const { driver } = await makeCards();
-  let connect;
-  await driver.onPair({ setHandler: (name, fn) => { connect = fn; } });
+  const handlers = {};
+  driver.homey.discovery = { getStrategy: () => ({ getDiscoveryResults: () => ({
+    a: { id: 'a', name: 'Living room', address: '10.0.0.5', port: 8080, txt: { uuid: 'a' } },
+  }) }) };
+  await driver.onPair({ setHandler: (name, fn) => { handlers[name] = fn; } });
+  const { connect } = handlers;
+  assert.deepStrictEqual(await handlers.discover(), [{ name: 'Living room', host: '10.0.0.5', port: 8080 }]);
+  await assert.rejects(connect({ ...settings, host: 'no-such-host.invalid' }), /Nothing answers at no-such-host.invalid/);
   const device = await connect({ ...settings, port: String(settings.port) });
   assert.strictEqual(device.settings.port, settings.port);
   await assert.rejects(connect({ ...settings, password: 'wrong' }), /username or password/);
