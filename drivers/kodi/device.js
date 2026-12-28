@@ -8,10 +8,13 @@ const { fromKodi, scoreFor, OmdbClient } = require('../../lib/ratings');
 const POLL_INTERVAL = 5000;
 const LIBRARY_TTL = 5 * 60 * 1000;
 const MAX_RESULTS = 50;
+const FAVORITES = 20;
 // A flow card has to finish within 10 seconds.
 const LOOKUP_TIME = 5000;
 const LOOKUPS_AT_ONCE = 5;
 const MAX_LOOKUPS = 50;
+
+const shuffle = list => list.map(item => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
 module.exports = class KodiDevice extends Homey.Device {
 
@@ -124,6 +127,20 @@ module.exports = class KodiDevice extends Homey.Device {
     return { titles: names.join('\n'), first: names[0] || '', count: found.length };
   }
 
+  /** The most watched movies, and how many times each has been watched. */
+  async favoriteMovies() {
+    delete this.cache.movies; // The counts change when a movie ends.
+    const watched = (await this.moviesOrFail()).filter(m => m.playcount > 0).sort((a, b) => (
+      b.playcount - a.playcount || String(b.lastplayed || '').localeCompare(String(a.lastplayed || ''))
+    ));
+    if (!watched.length) throw new Error(this.homey.__('nothing_watched'));
+    const top = watched.slice(0, FAVORITES);
+    const lines = top.map(m => (
+      `${displayName(m)}: ${m.playcount} ${this.homey.__(m.playcount === 1 ? 'time' : 'times')}`
+    ));
+    return { titles: top.map(displayName).join('\n'), movies: lines.join('\n') };
+  }
+
   // --- Suggestions ---
 
   scores(movie) {
@@ -132,7 +149,7 @@ module.exports = class KodiDevice extends Homey.Device {
 
   /** Suggests a random unwatched movie that is rated well enough, and remembers it. */
   async suggestMovie({ genre, source = 'any', minimum = 0 }) {
-    const unwatched = (await this.moviesOrFail()).filter(m => !m.playcount && hasGenre(m, genre));
+    const unwatched = shuffle((await this.moviesOrFail()).filter(m => !m.playcount && hasGenre(m, genre)));
     if (!unwatched.length) throw new Error(this.homey.__('no_unwatched_movie'));
 
     // Suggest something new each time, until every match has been suggested.
@@ -157,22 +174,21 @@ module.exports = class KodiDevice extends Homey.Device {
     };
   }
 
+  /** The first movie that is rated well enough. */
   async pickMovie(movies, source, minimum) {
     const isGood = m => !minimum || scoreFor(m, this.scores(m), source) >= minimum;
-    const random = list => list[Math.floor(Math.random() * list.length)];
-    const good = movies.filter(isGood);
-    if (good.length || !this.omdb || source === 'tmdb') return random(good);
+    const good = movies.find(isGood);
+    if (good || !this.omdb || source === 'tmdb') return good;
 
     // Ask OMDb about movies without a rating, a few at a time, until one is good enough.
     const unknown = movies.filter(m => !this.lookups.has(m.movieid) && !scoreFor(m, this.scores(m), source))
-      .map(m => [Math.random(), m]).sort((a, b) => a[0] - b[0]).map(x => x[1])
       .slice(0, MAX_LOOKUPS);
     const deadline = Date.now() + LOOKUP_TIME;
     while (unknown.length && Date.now() < deadline) {
       const batch = unknown.splice(0, LOOKUPS_AT_ONCE);
       await Promise.all(batch.map(async m => this.lookups.set(m.movieid, await this.omdb.lookup(m))));
-      const hits = batch.filter(isGood);
-      if (hits.length) return random(hits);
+      const hit = batch.find(isGood);
+      if (hit) return hit;
     }
     return undefined;
   }

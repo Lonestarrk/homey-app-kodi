@@ -307,3 +307,26 @@ test('changes chapter', async () => {
   assert.deepStrictEqual(calls.filter(c => c.method === 'Input.ExecuteAction').map(c => c.params.action),
     ['chapterorbigstepforward', 'chapterorbigstepback']);
 });
+
+test('lists the most watched movies with the number of times', async () => {
+  const movie = (title, playcount, lastplayed) => ({ title, year: 2000, playcount, lastplayed });
+  movies = [
+    movie('Once', 1, '2026-01-01 20:00:00'), movie('Old', 3, '2020-01-01 20:00:00'),
+    movie('Never', 0, ''), movie('New', 3, '2026-02-01 20:00:00'),
+  ];
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const favorites = () => cards.favorite_movies.run({ device });
+  assert.deepStrictEqual(await favorites(), {
+    titles: 'New (2000)\nOld (2000)\nOnce (2000)',
+    movies: 'New (2000): 3 times\nOld (2000): 3 times\nOnce (2000): 1 time',
+  });
+  movies = [movie('Once', 4, '2026-03-01 20:00:00'), ...movies.slice(1)];
+  assert.strictEqual((await favorites()).movies.split('\n')[0], 'Once (2000): 4 times');
+  movies = Array.from({ length: 25 }, (_, i) => movie(`M${i}`, i + 1, ''));
+  const top = (await favorites()).titles.split('\n');
+  assert.deepStrictEqual([top.length, top[0], top[19]], [20, 'M24 (2000)', 'M5 (2000)']);
+  movies = [movie('Never', 0, '')];
+  await assert.rejects(favorites(), /nothing_watched/);
+});

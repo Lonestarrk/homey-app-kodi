@@ -17,6 +17,7 @@ module.exports = class KodiDriver extends Homey.Driver {
     playByTitle.registerRunListener(args => args.device.playMovieByTitle(args.title));
 
     flow.getActionCard('find_movies').registerRunListener(args => args.device.findMovies(args.query, args.max));
+    flow.getActionCard('favorite_movies').registerRunListener(args => args.device.favoriteMovies());
     flow.getActionCard('suggest_movie').registerRunListener(args => args.device.suggestMovie(args));
     flow.getActionCard('play_suggested_movie').registerRunListener(args => args.device.playSuggestedMovie());
 

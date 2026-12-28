@@ -6,6 +6,9 @@
   "no_good_movie": "Ingen osedd film har så högt betyg",
   "no_ratings": "Betygen saknas i Kodi. Lägg in en OMDb-nyckel i enhetens inställningar, eller välj en annan källa",
   "no_suggestion": "Ingen film har föreslagits än",
+  "nothing_watched": "Ingen film i Kodis bibliotek är sedd",
+  "time": "gång",
+  "times": "gånger",
   "pair": {
     "title": "Anslut till Kodi",
     "intro": "Gå till Inställningar, Tjänster, Kontroll i Kodi och slå på fjärrstyrning via HTTP. Port, användarnamn och lösenord står där.",

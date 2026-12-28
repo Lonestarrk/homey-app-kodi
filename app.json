@@ -241,6 +241,49 @@
         ]
       },
       {
+        "id": "favorite_movies",
+        "title": {
+          "en": "Get my favorite movies",
+          "sv": "Hämta mina favoritfilmer"
+        },
+        "hint": {
+          "en": "Lists the 20 movies you have watched the most. The list can be used in Advanced Flow.",
+          "sv": "Listar de 20 filmer du har sett flest gånger. Listan kan användas i Avancerat flöde."
+        },
+        "tokens": [
+          {
+            "name": "titles",
+            "type": "string",
+            "title": {
+              "en": "Movies",
+              "sv": "Filmer"
+            },
+            "example": {
+              "en": "Metropolis (1927)"
+            }
+          },
+          {
+            "name": "movies",
+            "type": "string",
+            "title": {
+              "en": "Movies and times watched",
+              "sv": "Filmer och antal gånger"
+            },
+            "example": {
+              "en": "Metropolis (1927): 5 times",
+              "sv": "Metropolis (1927): 5 gånger"
+            }
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
         "id": "suggest_movie",
         "title": {
           "en": "Suggest an unwatched movie",
