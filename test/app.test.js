@@ -596,3 +596,13 @@ test('tries another subtitle until all have been tried', async () => {
   await another();
   assert.strictEqual(subs.row, 0, 'starts over');
 });
+
+test('turns off subtitles', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  await assert.rejects(cards.subtitles_off.run({ device }), /Nothing is playing/);
+  playing = true;
+  await cards.subtitles_off.run({ device });
+  assert.deepStrictEqual(calls.pop().params, { playerid: 1, subtitle: 'off' });
+});

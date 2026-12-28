@@ -19,6 +19,7 @@ Flow actions:
 - **Show a Swedish subtitle** for what is playing. If the movie has none, one is downloaded. That needs a subtitle
   service in Kodi, such as OpenSubtitles.com, and its search is seen on the TV for a few seconds
 - **Try another Swedish subtitle**, when the first one is out of sync
+- **Turn off subtitles**
 - **Change chapter**: next or previous, or a big step if the video has no chapters
 - **Play the next episode of a series**, picked from a list or by name as text
 - **Play an episode**

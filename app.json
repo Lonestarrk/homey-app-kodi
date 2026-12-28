@@ -726,6 +726,20 @@
         ]
       },
       {
+        "id": "subtitles_off",
+        "title": {
+          "en": "Turn off subtitles",
+          "sv": "Stäng av texten"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
         "id": "stop",
         "title": {
           "en": "Stop playback",

@@ -196,6 +196,7 @@
         "sv": "När texten är ur synk. Laddar ner nästa som inte har provats för filmen."
       }
     },
+    { "id": "subtitles_off", "title": { "en": "Turn off subtitles", "sv": "Stäng av texten" } },
     { "id": "stop", "title": { "en": "Stop playback", "sv": "Stoppa uppspelningen" } },
     {
       "id": "show_notification",

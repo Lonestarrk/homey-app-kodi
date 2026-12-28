@@ -42,6 +42,8 @@ module.exports = class KodiDriver extends Homey.Driver {
     flow.getActionCard('download_subtitle').registerRunListener(({ device }) => device.showSwedishSubtitle());
     flow.getActionCard('another_subtitle')
       .registerRunListener(({ device }) => device.showSwedishSubtitle({ another: true }));
+    flow.getActionCard('subtitles_off')
+      .registerRunListener(({ device }) => device.kodi.control('Player.SetSubtitle', { subtitle: 'off' }));
     flow.getActionCard('stop').registerRunListener(args => args.device.stop());
     flow.getActionCard('show_notification').registerRunListener(args => args.device.notify(args.message));
   }
