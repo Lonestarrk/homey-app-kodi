@@ -165,6 +165,21 @@
         { "name": "episode", "type": "autocomplete", "title": { "en": "Episode", "sv": "Avsnitt" }, "placeholder": { "en": "Episode", "sv": "Avsnitt" } }
       ]
     },
+    {
+      "id": "skip_minutes",
+      "title": { "en": "Skip forward or back", "sv": "Hoppa framåt eller bakåt" },
+      "titleFormatted": { "en": "Skip [[minutes]] minutes [[direction]]", "sv": "Hoppa [[minutes]] minuter [[direction]]" },
+      "args": [
+        { "name": "minutes", "type": "number", "min": 0.5, "max": 180, "step": 0.5, "value": 5, "title": { "en": "Minutes", "sv": "Minuter" } },
+        {
+          "name": "direction", "type": "dropdown", "title": { "en": "Direction", "sv": "Riktning" },
+          "values": [
+            { "id": "forward", "title": { "en": "forward", "sv": "framåt" } },
+            { "id": "back", "title": { "en": "back", "sv": "bakåt" } }
+          ]
+        }
+      ]
+    },
     { "id": "stop", "title": { "en": "Stop playback", "sv": "Stoppa uppspelningen" } },
     {
       "id": "show_notification",

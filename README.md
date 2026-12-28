@@ -15,6 +15,7 @@ Flow actions:
 - **Suggest an unwatched movie**: by genre and lowest rating on Rotten Tomatoes, IMDb, Metacritic, TMDB or the average.
   It can be shown on the TV: Kodi opens the movie's page, or shows a notification if something is playing
 - **Play the suggested movie**
+- **Skip forward or back** a number of minutes
 - **Change chapter**: next or previous, or a big step if the video has no chapters
 - **Play the next episode of a series**, picked from a list or by name as text
 - **Play an episode**

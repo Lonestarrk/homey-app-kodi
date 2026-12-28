@@ -259,6 +259,11 @@ module.exports = class KodiDevice extends Homey.Device {
     this.schedulePoll(1000);
   }
 
+  async skip(seconds) {
+    await this.kodi.skip(Math.round(seconds));
+    this.schedulePoll(1000);
+  }
+
   async stop() {
     await this.kodi.control('Player.Stop');
     this.schedulePoll(500);

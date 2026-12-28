@@ -37,6 +37,7 @@ const replies = {
   'VideoLibrary.GetEpisodes': () => ({ episodes: episodes.slice() }),
   'Player.Open': () => 'OK',
   'Player.Stop': () => 'OK',
+  'Player.Seek': () => 'OK',
   'Input.ExecuteAction': () => 'OK',
   'Input.Back': () => { page = null; return 'OK'; },
   'GUI.GetProperties': () => ({ currentwindow: { id: page ? 12003 : 10000 } }),
@@ -459,4 +460,21 @@ test('names a movie without a title after its file', async () => {
   assert.strictEqual((await device.findMovies('', 1)).first, 'Summer.at.the.lake');
   await device.playMovieByTitle('summer at the lake');
   assert.strictEqual(opened()[0].item.movieid, 1);
+});
+
+test('skips by time, but not past the end', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const skip = (minutes, direction) => cards.skip_minutes.run({ device, minutes, direction });
+  await assert.rejects(skip(5, 'forward'), /Nothing is playing/);
+  playing = true; // at 0:01:05 of 1:57:00
+  await skip(5, 'forward');
+  await skip(65.5, 'forward');
+  await skip(5, 'back');
+  await assert.rejects(skip(116, 'forward'), /not that much left/);
+  assert.deepStrictEqual(calls.filter(c => c.method === 'Player.Seek').map(c => {
+    const { hours, minutes, seconds } = c.params.value.time;
+    return [hours, minutes, seconds];
+  }), [[0, 6, 5], [1, 6, 35], [0, 0, 0]]);
 });
