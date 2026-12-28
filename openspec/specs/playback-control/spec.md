@@ -73,3 +73,37 @@ The app SHALL restore Kodi's setting for subtitle languages after the search, al
 #### Scenario: Other languages are chosen in Kodi
 - **WHEN** Kodi is set to search for English subtitles and the action runs
 - **THEN** the setting is English again afterwards
+
+### Requirement: Use an existing Swedish subtitle first
+The action for Swedish subtitles SHALL turn on a Swedish subtitle that what is playing already has, in the file or beside it, and SHALL search only when there is none. Forced subtitles, which cover only some lines, do not count.
+
+#### Scenario: The file has a Swedish subtitle
+- **WHEN** the movie has a Swedish subtitle that is off and the action runs
+- **THEN** it is turned on and no search is made
+
+#### Scenario: Only a forced Swedish subtitle
+- **WHEN** the only Swedish subtitle is a forced one
+- **THEN** a full subtitle is searched for
+
+#### Scenario: Several Swedish subtitles
+- **WHEN** there is both an ordinary one and one for the hard of hearing
+- **THEN** the ordinary one is used
+
+### Requirement: Try another Swedish subtitle
+The app SHALL offer a flow action that downloads and shows the next Swedish search result that the app has not already tried for what is playing.
+
+#### Scenario: Downloaded subtitle is out of sync
+- **WHEN** the first result is shown and the action runs
+- **THEN** the second result is downloaded and shown instead
+
+#### Scenario: The file's own subtitle is out of sync
+- **WHEN** the subtitle in the movie file is shown and the action runs
+- **THEN** the first result is downloaded and shown instead
+
+#### Scenario: All have been tried
+- **WHEN** every result has been tried
+- **THEN** the action fails and says so, and the next run starts over from the first result
+
+#### Scenario: Another movie
+- **WHEN** another movie is started
+- **THEN** the search starts from the first result again

@@ -39,7 +39,9 @@ module.exports = class KodiDriver extends Homey.Driver {
       .registerRunListener(args => args.device.skipChapter(args.direction !== 'previous'));
     flow.getActionCard('skip_minutes')
       .registerRunListener(args => args.device.skip(args.minutes * (args.direction === 'back' ? -60 : 60)));
-    flow.getActionCard('download_subtitle').registerRunListener(({ device }) => device.downloadSubtitle());
+    flow.getActionCard('download_subtitle').registerRunListener(({ device }) => device.showSwedishSubtitle());
+    flow.getActionCard('another_subtitle')
+      .registerRunListener(({ device }) => device.showSwedishSubtitle({ another: true }));
     flow.getActionCard('stop').registerRunListener(args => args.device.stop());
     flow.getActionCard('show_notification').registerRunListener(args => args.device.notify(args.message));
   }

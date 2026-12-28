@@ -260,10 +260,10 @@ module.exports = class KodiDevice extends Homey.Device {
   }
 
   /** Only on request, never by itself. A slow search goes on after the card has finished. */
-  async downloadSubtitle(wait = 8000) {
+  async showSwedishSubtitle({ another = false, wait = 8000 } = {}) {
     if (this.subtitleSearch) throw new Error('A subtitle search is already running');
     let late = false;
-    this.subtitleSearch = this.kodi.downloadSubtitle()
+    this.subtitleSearch = (another ? this.kodi.downloadSwedishSubtitle() : this.kodi.showSwedishSubtitle())
       .catch(err => {
         if (!late) throw err;
         this.error(err);

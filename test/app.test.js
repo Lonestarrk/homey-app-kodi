@@ -38,6 +38,7 @@ const replies = {
   'Player.Open': () => 'OK',
   'Player.Stop': () => 'OK',
   'Player.Seek': () => 'OK',
+  'Player.SetSubtitle': () => 'OK',
   'Input.ExecuteAction': () => 'OK',
   'Input.Back': () => {
     if (subs.open) subs.open = false;
@@ -46,7 +47,7 @@ const replies = {
   },
   'GUI.GetProperties': () => ({ currentwindow: { id: (subs.open && 10153) || (page ? 12003 : 10000) } }),
   'GUI.ActivateWindow': ({ window, parameters }) => {
-    if (window === 'subtitlesearch') { subs.open = true; return 'OK'; }
+    if (window === 'subtitlesearch') { Object.assign(subs, { open: true, row: 0, polls: 0 }); return 'OK'; }
     if (pageWorks && !page) page = parameters[0];
     return 'OK';
   },
@@ -65,20 +66,27 @@ const replies = {
   'Addons.GetAddons': () => (subs.service ? { addons: [{ addonid: 'service.subtitles.x' }] } : {}),
   'Settings.GetSettingValue': () => ({ value: subs.languages }),
   'Settings.SetSettingValue': ({ value }) => { subs.languages = value; return true; },
-  'XBMC.GetInfoLabels': () => {
+  'XBMC.GetInfoLabels': ({ labels }) => {
     subs.polls += 1;
     const searching = subs.polls < 2;
-    return {
-      'Container(120).NumItems': searching ? '' : String(subs.results.length),
-      'Container(120).ListItem.Label': searching ? '' : subs.results[0] || '',
-      'System.CurrentControlID': '120',
-      'Control.GetLabel(140)': searching ? 'Söker' : 'Klart',
-    };
+    return Object.fromEntries(labels.map(label => {
+      const [, n, name] = /ListItemAbsolute\((\d+)\)\.(\w+)/.exec(label) || [];
+      if (name) return [label, subs.results[n][name === 'Label' ? 0 : 1]];
+      return [label, {
+        'Container(120).NumItems': searching ? '' : String(subs.results.length),
+        'Container(120).CurrentItem': String(subs.row + 1),
+        'System.CurrentControlID': '120',
+        'Control.GetLabel(140)': searching ? 'Söker' : 'Klart',
+      }[label]];
+    }));
   },
+  'XBMC.GetInfoBooleans': ({ booleans }) => ({ [booleans[0]]: subs.failed }),
+  'Input.Down': () => { subs.row += 1; return 'OK'; },
   'Input.Select': () => {
     subs.searchedIn = subs.languages;
     subs.open = false;
-    if (subs.works) subs.loaded = [{ language: 'swe' }];
+    subs.picked.push(subs.results[subs.row][1]);
+    subs.failed = !subs.works;
     return 'OK';
   },
 };
@@ -109,7 +117,7 @@ before(async () => {
 });
 after(() => server.close());
 beforeEach(() => { calls = []; playing = false; movies = library; page = null; pageWorks = true; gone = []; emptyDetails = false;
-  subs = { service: true, works: true, languages: ['English'], results: ['Swedish', 'Swedish'], loaded: [], polls: 0, open: false };
+  subs = { service: true, works: true, languages: ['English'], results: [['Swedish', 'A'], ['Swedish', 'A'], ['English', 'B'], ['Swedish', 'C']], loaded: [], picked: [] };
   shows = [{ tvshowid: 7, title: 'Breaking Bad', episode: 3, watchedepisodes: 1 }];
 });
 
@@ -508,7 +516,7 @@ test('downloads a Swedish subtitle only when asked', async () => {
   const { cards } = await makeCards();
   const device = makeDevice();
   await device.onInit();
-  const download = () => { subs.polls = 0; return cards.download_subtitle.run({ device }); };
+  const download = () => cards.download_subtitle.run({ device });
   await assert.rejects(download(), /Nothing is playing/);
   await device.playMovieByTitle('amelie');
   playing = true;
@@ -520,7 +528,24 @@ test('downloads a Swedish subtitle only when asked', async () => {
   await done;
   assert.deepStrictEqual(subs.searchedIn, ['Swedish']);
   assert.deepStrictEqual(subs.languages, ['English']);
-  await download(); // replaces the first one
+
+  const searches = () => calls.filter(c => c.params && c.params.window === 'subtitlesearch').length;
+  const chosen = () => calls.filter(c => c.method === 'Player.SetSubtitle').map(c => c.params);
+  assert.strictEqual(searches(), 1);
+  assert.deepStrictEqual(chosen(), []);
+  subs.service = false;
+  subs.loaded = [
+    { index: 0, language: 'eng' }, { index: 1, language: 'swe', isforced: true },
+    { index: 2, language: 'swe', isimpaired: true }, { index: 3, language: 'swe' },
+  ];
+  await download();
+  assert.deepStrictEqual(chosen(), [{ playerid: 1, subtitle: 3, enable: true }], 'the one in the file');
+  assert.strictEqual(searches(), 1, 'no search');
+
+  subs.service = true;
+  subs.loaded = subs.loaded.slice(0, 2);
+  await download();
+  assert.strictEqual(searches(), 2, 'a forced one is not enough');
 });
 
 test('says why no subtitle was downloaded, and cleans up', async () => {
@@ -528,29 +553,46 @@ test('says why no subtitle was downloaded, and cleans up', async () => {
   await device.onInit();
   playing = true;
   subs.service = false;
-  await assert.rejects(device.downloadSubtitle(), /No subtitle service/);
+  await assert.rejects(device.showSwedishSubtitle(), /No subtitle service/);
   subs.service = true;
-  for (const results of [[], ['English']]) {
+  for (const results of [[], [['English', 'A']]]) {
     subs.results = results;
-    subs.polls = 0;
-    await assert.rejects(device.downloadSubtitle(), /No Swedish subtitle/);
+    await assert.rejects(device.showSwedishSubtitle(), /No Swedish subtitle/);
     assert.strictEqual(subs.open, false);
     assert.deepStrictEqual(subs.languages, ['English']);
   }
 
   // A failure after the card has finished is shown on the TV.
-  subs.polls = 0;
   device.homey.setTimeout = callback => setTimeout(callback, 50);
   const logged = [];
   device.error = err => logged.push(err.message);
-  await device.downloadSubtitle(50);
+  await device.showSwedishSubtitle({ wait: 50 });
   await device.subtitleSearch;
   assert.ok(calls.some(c => c.method === 'GUI.ShowNotification' && /No Swedish/.test(c.params.message)));
   assert.deepStrictEqual(logged, ['No Swedish subtitle was found']);
 
-  subs.results = ['Swedish'];
+  subs.results = [['Swedish', 'A']];
   subs.works = false;
-  subs.polls = 0;
   device.homey.setTimeout = () => 0;
-  await assert.rejects(device.downloadSubtitle(), /could not download/);
+  await assert.rejects(device.showSwedishSubtitle(), /could not download/);
+});
+
+test('tries another subtitle until all have been tried', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const another = () => cards.another_subtitle.run({ device });
+  await assert.rejects(another(), /Nothing is playing/);
+  playing = true;
+  await cards.download_subtitle.run({ device });
+  const rows = [subs.row];
+  await another();
+  rows.push(subs.row);
+  await another();
+  rows.push(subs.row);
+  assert.deepStrictEqual(subs.picked, ['A', 'A', 'C']);
+  assert.deepStrictEqual(rows, [0, 1, 3], 'also when two have the same name');
+  await assert.rejects(another(), /No other Swedish/);
+  await another();
+  assert.strictEqual(subs.row, 0, 'starts over');
 });

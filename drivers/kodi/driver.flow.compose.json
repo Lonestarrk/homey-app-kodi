@@ -182,10 +182,18 @@
     },
     {
       "id": "download_subtitle",
-      "title": { "en": "Download a Swedish subtitle", "sv": "Ladda ner svensk text" },
+      "title": { "en": "Show a Swedish subtitle", "sv": "Visa svensk text" },
       "hint": {
-        "en": "For what is playing. Uses the subtitle services installed in Kodi, and the search is seen on the TV.",
-        "sv": "Till det som spelas. Använder texttjänsterna som är installerade i Kodi, och sökningen syns på tv:n."
+        "en": "For what is playing. If it has none, one is downloaded with the subtitle services installed in Kodi, and the search is seen on the TV.",
+        "sv": "Till det som spelas. Finns ingen laddas en ner med texttjänsterna som är installerade i Kodi, och sökningen syns på tv:n."
+      }
+    },
+    {
+      "id": "another_subtitle",
+      "title": { "en": "Try another Swedish subtitle", "sv": "Prova en annan svensk text" },
+      "hint": {
+        "en": "When the subtitle is out of sync. Downloads the next one that has not been tried for this movie.",
+        "sv": "När texten är ur synk. Laddar ner nästa som inte har provats för filmen."
       }
     },
     { "id": "stop", "title": { "en": "Stop playback", "sv": "Stoppa uppspelningen" } },

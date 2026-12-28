@@ -40,7 +40,7 @@ openspec validate --all --strict
 - An open Kodi dialog blocks the page; the app then shows a notification instead.
 - Homey: pairing pages run their script directly with the global `Homey`. `onHomeyReady` is only for settings pages.
 - `Files.GetFileDetails` with `media: files` fails for a missing file, or gives an empty name and size 0; with `media: video` it answers anyway.
-- The subtitle window closes both when a download works and when it fails, so the player is checked afterwards.
+- The subtitle window closes both when a download works and when it fails, but then Kodi shows a message (window 10107).
 - A movie gets a new id when it is refreshed in Kodi.
 
 ## Handover, 2026-12-28
