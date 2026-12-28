@@ -17,13 +17,16 @@ module.exports = class KodiDriver extends Homey.Driver {
     playByTitle.registerRunListener(args => args.device.playMovieByTitle(args.title));
 
     flow.getActionCard('find_movies').registerRunListener(args => args.device.findMovies(args.query, args.max));
-    flow.getActionCard('favorite_movies').registerRunListener(args => args.device.favoriteMovies());
+    flow.getActionCard('favorite_movies').registerRunListener(args => args.device.favoriteMovies(args.show));
     flow.getActionCard('suggest_movie').registerRunListener(args => args.device.suggestMovie(args));
     flow.getActionCard('play_suggested_movie').registerRunListener(args => args.device.playSuggestedMovie());
 
     const playNext = flow.getActionCard('play_next_episode');
     playNext.registerArgumentAutocompleteListener('show', showSearch);
     playNext.registerRunListener(args => args.device.playNextEpisode(args.show.id));
+
+    flow.getActionCard('play_next_episode_by_name')
+      .registerRunListener(args => args.device.playNextEpisodeByName(args.name));
 
     const playEpisode = flow.getActionCard('play_episode');
     playEpisode.registerArgumentAutocompleteListener('show', showSearch);

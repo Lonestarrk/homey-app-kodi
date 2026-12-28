@@ -9,6 +9,9 @@
   "nothing_watched": "No movie in the Kodi library has been watched",
   "time": "time",
   "times": "times",
+  "no_shows": "The Kodi library has no series",
+  "favorites": "Your most watched movies",
+  "suggestion": "Movie tip",
   "pair": {
     "title": "Connect to Kodi",
     "intro": "In Kodi, go to Settings, Services, Control and turn on \"Allow remote control via HTTP\". The port, username and password are shown there.",

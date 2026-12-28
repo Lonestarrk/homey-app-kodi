@@ -66,23 +66,23 @@ module.exports = class KodiDevice extends Homey.Device {
     return this.cached('movies', () => this.kodi.getMovies());
   }
 
-  /** The movies, or an error that says so if Kodi's library has none. */
-  async moviesOrFail() {
-    const movies = await this.movies();
-    if (movies.length) return movies;
-    delete this.cache.movies;
-    throw new Error(this.homey.__('empty_library'));
+  /** The items, or an error that says so if the library has none. */
+  async itemsOrFail(kind) {
+    const items = await this[kind]();
+    if (items.length) return items;
+    delete this.cache[kind];
+    throw new Error(this.homey.__(kind === 'shows' ? 'no_shows' : 'empty_library'));
   }
 
-  /** Finds one movie. The list may be a few minutes old, so a miss is checked against a fresh one. */
-  async findMovie(title) {
-    const cached = Boolean(this.cache.movies);
+  /** Finds one title. The list may be a few minutes old, so a miss is checked against a fresh one. */
+  async find(kind, title) {
+    const cached = Boolean(this.cache[kind]);
     try {
-      return findOne(await this.moviesOrFail(), title);
+      return findOne(await this.itemsOrFail(kind), title);
     } catch (err) {
       if (!err.notFound || !cached) throw err;
-      delete this.cache.movies;
-      return findOne(await this.moviesOrFail(), title);
+      delete this.cache[kind];
+      return findOne(await this.itemsOrFail(kind), title);
     }
   }
 
@@ -122,15 +122,15 @@ module.exports = class KodiDevice extends Homey.Device {
   }
 
   async findMovies(query, max) {
-    const found = search(await this.moviesOrFail(), query);
+    const found = search(await this.itemsOrFail('movies'), query);
     const names = found.slice(0, Number(max) || 10).map(displayName);
     return { titles: names.join('\n'), first: names[0] || '', count: found.length };
   }
 
   /** The most watched movies, and how many times each has been watched. */
-  async favoriteMovies() {
+  async favoriteMovies(show) {
     delete this.cache.movies; // The counts change when a movie ends.
-    const watched = (await this.moviesOrFail()).filter(m => m.playcount > 0).sort((a, b) => (
+    const watched = (await this.itemsOrFail('movies')).filter(m => m.playcount > 0).sort((a, b) => (
       b.playcount - a.playcount || String(b.lastplayed || '').localeCompare(String(a.lastplayed || ''))
     ));
     if (!watched.length) throw new Error(this.homey.__('nothing_watched'));
@@ -138,6 +138,7 @@ module.exports = class KodiDevice extends Homey.Device {
     const lines = top.map(m => (
       `${displayName(m)}: ${m.playcount} ${this.homey.__(m.playcount === 1 ? 'time' : 'times')}`
     ));
+    if (show === 'timeline') await this.addToTimeline(`${this.homey.__('favorites')}: ${lines.join(', ')}`);
     return { titles: top.map(displayName).join('\n'), movies: lines.join('\n') };
   }
 
@@ -148,8 +149,8 @@ module.exports = class KodiDevice extends Homey.Device {
   }
 
   /** Suggests a random unwatched movie that is rated well enough, and remembers it. */
-  async suggestMovie({ genre, source = 'any', minimum = 0 }) {
-    const unwatched = shuffle((await this.moviesOrFail()).filter(m => !m.playcount && hasGenre(m, genre)));
+  async suggestMovie({ genre, source = 'any', minimum = 0, show }) {
+    const unwatched = shuffle((await this.itemsOrFail('movies')).filter(m => !m.playcount && hasGenre(m, genre)));
     if (!unwatched.length) throw new Error(this.homey.__('no_unwatched_movie'));
 
     // Suggest something new each time, until every match has been suggested.
@@ -166,12 +167,29 @@ module.exports = class KodiDevice extends Homey.Device {
 
     this.suggested.add(pick.movieid);
     this.suggestion = pick;
+    const rating = scoreFor(pick, this.scores(pick), source) || 0;
+    // The suggestion is of use even if the TV is busy, so the card does not wait for this.
+    if (show === 'tv') this.showing = this.showSuggestion(pick, rating).catch(err => this.error(err));
     return {
       title: displayName(pick),
       genre: (pick.genre || []).join(', '),
       runtime: Math.round((pick.runtime || 0) / 60),
-      rating: scoreFor(pick, this.scores(pick), source) || 0,
+      rating,
     };
+  }
+
+  /** Opens the movie's page, or shows a notification if something is playing or the page will not open. */
+  async showSuggestion(movie, rating) {
+    if (!await this.kodi.getActivePlayer()) {
+      const opened = await this.kodi.openInfoPage(movie.movieid).catch(() => false);
+      if (opened) return;
+    }
+    const image = await this.kodi.getPoster(movie.movieid).catch(() => undefined);
+    await this.kodi.notify(this.homey.__('suggestion'), displayName(movie) + (rating ? ` – ${rating} %` : ''), { image, seconds: 10 });
+  }
+
+  async addToTimeline(excerpt) {
+    await this.homey.notifications.createNotification({ excerpt });
   }
 
   /** The first movie that is rated well enough. */
@@ -195,6 +213,7 @@ module.exports = class KodiDevice extends Homey.Device {
 
   async playSuggestedMovie() {
     if (!this.suggestion) throw new Error(this.homey.__('no_suggestion'));
+    await this.showing; // or its page could open on top of the movie
     await this.playMovie(this.suggestion.movieid, true);
   }
 
@@ -206,7 +225,7 @@ module.exports = class KodiDevice extends Homey.Device {
   }
 
   async playMovieByTitle(title) {
-    await this.playMovie((await this.findMovie(title)).movieid, true);
+    await this.playMovie((await this.find('movies', title)).movieid, true);
   }
 
   async playEpisode(id) {
@@ -218,6 +237,10 @@ module.exports = class KodiDevice extends Homey.Device {
     const episode = nextEpisode(await this.kodi.getEpisodes(showId));
     if (!episode) throw new Error(this.homey.__('no_unwatched'));
     await this.playEpisode(episode.episodeid);
+  }
+
+  async playNextEpisodeByName(name) {
+    await this.playNextEpisode((await this.find('shows', name)).tvshowid);
   }
 
   async setPlaying(play) {
@@ -235,7 +258,7 @@ module.exports = class KodiDevice extends Homey.Device {
   }
 
   async notify(message) {
-    await this.kodi.call('GUI.ShowNotification', { title: 'Homey', message });
+    await this.kodi.notify('Homey', message);
   }
 
   // --- State ---

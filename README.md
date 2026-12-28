@@ -10,11 +10,13 @@ Flow actions:
 - **Play a movie by title**: takes text, so it works with tags. Small mistakes are fine, but it fails rather than
   guesses if several titles fit
 - **Get a list of movies**: the matches as tags, for Advanced Flow
-- **Get my favorite movies**: the 20 movies you have watched the most, with and without how many times, as tags
-- **Suggest an unwatched movie**: by genre and lowest rating on Rotten Tomatoes, IMDb, Metacritic, TMDB or the average
+- **Get my favorite movies**: the 20 movies you have watched the most, with and without how many times, as tags or in
+  Homey's timeline
+- **Suggest an unwatched movie**: by genre and lowest rating on Rotten Tomatoes, IMDb, Metacritic, TMDB or the average.
+  It can be shown on the TV: Kodi opens the movie's page, or shows a notification if something is playing
 - **Play the suggested movie**
 - **Change chapter**: next or previous, or a big step if the video has no chapters
-- **Play the next episode of a series**
+- **Play the next episode of a series**, picked from a list or by name as text
 - **Play an episode**
 - **Stop playback**
 - **Show a notification**

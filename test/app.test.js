@@ -29,15 +29,23 @@ const episodes = [
   { episodeid: 10, title: 'Special', season: 0, episode: 1, playcount: 0 },
 ];
 
-let server; let settings; let calls; let playing;
+let server; let settings; let calls; let playing; let page; let pageWorks; let shows;
 const replies = {
   'JSONRPC.Ping': () => 'pong',
   'VideoLibrary.GetMovies': () => ({ movies }),
-  'VideoLibrary.GetTVShows': () => ({ tvshows: [{ tvshowid: 7, title: 'Show', episode: 3, watchedepisodes: 1 }] }),
+  'VideoLibrary.GetTVShows': () => ({ tvshows: shows }),
   'VideoLibrary.GetEpisodes': () => ({ episodes: episodes.slice() }),
   'Player.Open': () => 'OK',
   'Player.Stop': () => 'OK',
   'Input.ExecuteAction': () => 'OK',
+  'Input.Back': () => { page = null; return 'OK'; },
+  'GUI.GetProperties': () => ({ currentwindow: { id: page ? 12003 : 10000 } }),
+  'GUI.ActivateWindow': ({ parameters }) => {
+    if (pageWorks && !page) page = parameters[0];
+    return 'OK';
+  },
+  'GUI.ShowNotification': () => 'OK',
+  'VideoLibrary.GetMovieDetails': () => ({ moviedetails: { art: { poster: 'image://poster/' } } }),
   'Player.GetActivePlayers': () => (playing ? [{ playerid: 1, type: 'video' }] : []),
   'Application.GetProperties': () => ({ volume: 40, muted: false }),
   'Player.GetItem': () => ({ item: { id: 1, type: 'movie', title: 'Alien', year: 1979 } }),
@@ -54,7 +62,7 @@ before(async () => {
       const { id, method, params } = JSON.parse(body);
       calls.push({ method, params });
       const reply = replies[method];
-      res.end(JSON.stringify(reply ? { id, result: reply() } : { id, error: { message: 'Method not found.' } }));
+      res.end(JSON.stringify(reply ? { id, result: reply(params) } : { id, error: { message: 'Method not found.' } }));
     });
     return undefined;
   });
@@ -62,13 +70,17 @@ before(async () => {
   settings = { host: '127.0.0.1', port: server.address().port, username: 'kodi', password: 's3cret' };
 });
 after(() => server.close());
-beforeEach(() => { calls = []; playing = false; movies = library; });
+beforeEach(() => { calls = []; playing = false; movies = library; page = null; pageWorks = true;
+  shows = [{ tvshowid: 7, title: 'Breaking Bad', episode: 3, watchedepisodes: 1 }];
+});
 
 function makeDevice(triggers = []) {
   const device = new Device();
   device.values = {};
   device.homey = {
     __: key => key,
+    timeline: [],
+    notifications: { createNotification: async n => { device.homey.timeline.push(n.excerpt); } },
     setTimeout: () => 0,
     clearTimeout: () => {},
     flow: { getDeviceTriggerCard: id => ({ trigger: async (d, tokens) => triggers.push([id, tokens]) }) },
@@ -329,4 +341,62 @@ test('lists the most watched movies with the number of times', async () => {
   assert.deepStrictEqual([top.length, top[0], top[19]], [20, 'M24 (2000)', 'M5 (2000)']);
   movies = [movie('Never', 0, '')];
   await assert.rejects(favorites(), /nothing_watched/);
+});
+
+test('shows a suggestion on the TV only when asked to', async () => {
+  movies = rated.slice(1, 2);
+  const device = makeDevice();
+  await device.onInit();
+  const notices = () => calls.filter(c => c.method === 'GUI.ShowNotification').map(c => c.params);
+  const suggest = async show => { await device.suggestMovie({ source: 'imdb', show }); await device.showing; };
+
+  await suggest(undefined);
+  await suggest('no');
+  assert.ok(!calls.some(c => c.method.startsWith('GUI.')));
+
+  await suggest('tv');
+  assert.strictEqual(page, 'videodb://movies/titles/2?showinfo=true');
+  page = 'an earlier movie';
+  await suggest('tv');
+  assert.strictEqual(page, 'videodb://movies/titles/2?showinfo=true');
+  assert.deepStrictEqual(notices(), []);
+
+  await device.playSuggestedMovie();
+  assert.strictEqual(page, null);
+  assert.strictEqual(opened().length, 1);
+
+  const notice = { title: 'suggestion', message: 'Good (2001) – 81 %', displaytime: 10000, image: 'image://poster/' };
+  page = null;
+  playing = true;
+  await suggest('tv');
+  assert.strictEqual(page, null);
+  playing = false;
+  pageWorks = false;
+  await suggest('tv');
+  assert.deepStrictEqual(notices(), [notice, notice]);
+});
+
+test('puts favorites in the timeline only when asked to', async () => {
+  const device = makeDevice();
+  await device.onInit();
+  await device.favoriteMovies();
+  assert.deepStrictEqual(device.homey.timeline, []);
+  await device.favoriteMovies('timeline');
+  assert.deepStrictEqual(device.homey.timeline, ['favorites: Alien (1979): 1 time']);
+});
+
+test('plays the next episode of a series by name', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const play = name => cards.play_next_episode_by_name.run({ device, name });
+  await play('Brakeing Bad');
+  assert.strictEqual(opened()[0].item.episodeid, 12);
+  shows = [...shows, { tvshowid: 8, title: 'Shameless', year: 2004 }, { tvshowid: 9, title: 'Shameless', year: 2011 }];
+  await assert.rejects(play('Shameless'), /several titles: Shameless \(2004\), Shameless \(2011\)/);
+  replies['VideoLibrary.GetEpisodes'] = () => ({ episodes: [{ season: 1, episode: 1, playcount: 1 }] });
+  await assert.rejects(play('breaking bad'), /no_unwatched/);
+  shows = [];
+  device.cache = {};
+  await assert.rejects(play('breaking bad'), /no_shows/);
 });

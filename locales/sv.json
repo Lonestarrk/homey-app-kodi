@@ -9,6 +9,9 @@
   "nothing_watched": "Ingen film i Kodis bibliotek är sedd",
   "time": "gång",
   "times": "gånger",
+  "no_shows": "Det finns inga serier i Kodis bibliotek",
+  "favorites": "Dina mest sedda filmer",
+  "suggestion": "Filmtips",
   "pair": {
     "title": "Anslut till Kodi",
     "intro": "Gå till Inställningar, Tjänster, Kontroll i Kodi och slå på fjärrstyrning via HTTP. Port, användarnamn och lösenord står där.",

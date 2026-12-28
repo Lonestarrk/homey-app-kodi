@@ -58,10 +58,20 @@
     {
       "id": "favorite_movies",
       "title": { "en": "Get my favorite movies", "sv": "Hämta mina favoritfilmer" },
+      "titleFormatted": { "en": "Get my favorite movies and [[show]]", "sv": "Hämta mina favoritfilmer och [[show]]" },
       "hint": {
         "en": "Lists the 20 movies you have watched the most. The list can be used in Advanced Flow.",
         "sv": "Listar de 20 filmer du har sett flest gånger. Listan kan användas i Avancerat flöde."
       },
+      "args": [
+        {
+          "name": "show", "type": "dropdown", "title": { "en": "Show", "sv": "Visa" },
+          "values": [
+            { "id": "no", "title": { "en": "show nothing", "sv": "visa inget" } },
+            { "id": "timeline", "title": { "en": "show them in the timeline", "sv": "visa dem i tidslinjen" } }
+          ]
+        }
+      ],
       "tokens": [
         { "name": "titles", "type": "string", "title": { "en": "Movies", "sv": "Filmer" }, "example": { "en": "Metropolis (1927)" } },
         { "name": "movies", "type": "string", "title": { "en": "Movies and times watched", "sv": "Filmer och antal gånger" }, "example": { "en": "Metropolis (1927): 5 times", "sv": "Metropolis (1927): 5 gånger" } }
@@ -71,12 +81,12 @@
       "id": "suggest_movie",
       "title": { "en": "Suggest an unwatched movie", "sv": "Föreslå en osedd film" },
       "titleFormatted": {
-        "en": "Suggest an unwatched movie in [[genre]] with at least [[minimum]] % on [[source]]",
-        "sv": "Föreslå en osedd film i [[genre]] med minst [[minimum]] % på [[source]]"
+        "en": "Suggest an unwatched movie in [[genre]] with at least [[minimum]] % on [[source]] and [[show]]",
+        "sv": "Föreslå en osedd film i [[genre]] med minst [[minimum]] % på [[source]] och [[show]]"
       },
       "hint": {
-        "en": "All ratings are in percent, so 7.5 on IMDb is 75. Leave the genre empty for any genre.",
-        "sv": "Alla betyg anges i procent, så 7,5 på IMDb är 75. Lämna genren tom för alla genrer."
+        "en": "All ratings are in percent, so 7.5 on IMDb is 75. On the TV, Kodi opens the movie's page, or shows a short notice if something is playing. Leave the genre empty for any genre.",
+        "sv": "Alla betyg anges i procent, så 7,5 på IMDb är 75. På tv:n öppnar Kodi filmens sida, eller visar en kort notis om något spelas. Lämna genren tom för alla genrer."
       },
       "args": [
         { "name": "genre", "type": "text", "required": false, "title": { "en": "Genre", "sv": "Genre" }, "placeholder": { "en": "any genre", "sv": "valfri genre" } },
@@ -89,6 +99,13 @@
             { "id": "imdb", "title": { "en": "IMDb" } },
             { "id": "metacritic", "title": { "en": "Metacritic" } },
             { "id": "tmdb", "title": { "en": "TMDB" } }
+          ]
+        },
+        {
+          "name": "show", "type": "dropdown", "title": { "en": "Show", "sv": "Visa" },
+          "values": [
+            { "id": "no", "title": { "en": "show nothing", "sv": "visa inget" } },
+            { "id": "tv", "title": { "en": "show it on the TV", "sv": "visa den på tv:n" } }
           ]
         }
       ],
@@ -128,6 +145,15 @@
       "titleFormatted": { "en": "Play the next episode of [[show]]", "sv": "Spela nästa avsnitt av [[show]]" },
       "args": [
         { "name": "show", "type": "autocomplete", "title": { "en": "Series", "sv": "Serie" }, "placeholder": { "en": "Series", "sv": "Serie" } }
+      ]
+    },
+    {
+      "id": "play_next_episode_by_name",
+      "title": { "en": "Play the next episode of a series by name", "sv": "Spela nästa avsnitt av en serie efter namn" },
+      "titleFormatted": { "en": "Play the next episode of the series named [[name]]", "sv": "Spela nästa avsnitt av serien som heter [[name]]" },
+      "hint": { "en": "Small mistakes in the name are fine.", "sv": "Det gör inget om namnet blir lite fel." },
+      "args": [
+        { "name": "name", "type": "text", "title": { "en": "Series", "sv": "Serie" }, "placeholder": { "en": "Series", "sv": "Serie" } }
       ]
     },
     {
