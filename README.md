@@ -4,6 +4,8 @@ A Homey app for searching your Kodi library and starting movies and episodes.
 
 ## What it does
 
+Every card is explained in [docs/cards.md](docs/cards.md), and in Swedish in [docs/kort.md](docs/kort.md).
+
 Flow actions:
 
 - **Play a movie**: search by title, genre, year or director, and resume or start over
@@ -15,6 +17,8 @@ Flow actions:
   and whether they are watched; series have genre and how many episodes are watched
 - **Get what was added last**: movies or episodes, newest first
 - **Mark a movie as watched or unwatched**, by title
+- **Set how many times a movie has been watched**, by title
+- **Back up the watch counts** and **Restore the watch counts**. Kodi forgets them when movies are moved and scanned again
 - **Update the library** and **Clean the library**. Cleaning removes entries whose files are gone, so the disk or server
   with your movies has to be on
 - **Get my favorite movies**: the 20 movies you have watched the most, with and without how many times, as tags or in
@@ -51,6 +55,13 @@ The device also has play/pause, next, previous, volume, mute and what is playing
 Playlists are saved on your Homey, in the Kodi device, because Kodi cannot save them for other apps. Removing the device
 removes them. The app remembers how far you have come in the playlist you started last, also when you have seen the
 episodes before. An episode counts as finished when 90 percent of it has been played.
+
+## Watch counts
+
+The backup is saved on your Homey, in the Kodi device, and is removed with it. It covers movies, not episodes. Movies are
+recognised by IMDb id, or else by title and year. A new backup keeps the higher count for each movie, so making one after
+Kodi has lost the counts does no harm. A count that you change with a card in this app is changed in the backup too, but
+one that you lower in Kodi itself comes back when you restore.
 
 ## Ratings
 

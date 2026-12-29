@@ -24,6 +24,9 @@ module.exports = class KodiDriver extends Homey.Driver {
       .registerRunListener(args => args.device.recentlyAdded(args.kind, args.max));
     flow.getActionCard('mark_movie')
       .registerRunListener(args => args.device.markMovie(args.title, args.state !== 'unwatched'));
+    flow.getActionCard('set_watch_count').registerRunListener(args => args.device.setWatchCount(args.title, args.count));
+    flow.getActionCard('back_up_watch_counts').registerRunListener(({ device }) => device.backUpWatchCounts());
+    flow.getActionCard('restore_watch_counts').registerRunListener(({ device }) => device.restoreWatchCounts());
     flow.getActionCard('scan_library').registerRunListener(({ device }) => device.kodi.scanLibrary());
     flow.getActionCard('clean_library').registerRunListener(({ device }) => device.kodi.cleanLibrary());
     flow.getActionCard('favorite_movies').registerRunListener(args => args.device.favoriteMovies(args.show));

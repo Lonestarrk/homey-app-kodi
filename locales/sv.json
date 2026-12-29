@@ -8,6 +8,8 @@
   "no_ratings": "Betygen saknas i Kodi. Lägg in en OMDb-nyckel i enhetens inställningar, eller välj en annan källa",
   "no_suggestion": "Ingen film har föreslagits än",
   "nothing_watched": "Ingen film i Kodis bibliotek är sedd",
+  "bad_count": "Ange antalet gånger som ett heltal, 0 eller mer",
+  "no_backup": "Det finns ingen säkerhetskopia av visningarna än",
   "time": "gång",
   "times": "gånger",
   "no_shows": "Det finns inga serier i Kodis bibliotek",

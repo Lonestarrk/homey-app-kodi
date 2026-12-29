@@ -8,6 +8,8 @@
   "no_ratings": "The ratings are missing in Kodi. Add an OMDb key in the device settings, or choose another source",
   "no_suggestion": "No movie has been suggested yet",
   "nothing_watched": "No movie in the Kodi library has been watched",
+  "bad_count": "Enter the number of times as a whole number, 0 or more",
+  "no_backup": "There is no backup of the watch counts yet",
   "time": "time",
   "times": "times",
   "no_shows": "The Kodi library has no series",

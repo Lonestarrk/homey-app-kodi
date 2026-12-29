@@ -4,6 +4,7 @@ const Homey = require('homey');
 const KodiClient = require('../../lib/KodiClient');
 const { normalize, search, findOne, hasGenre, displayName, nextEpisode } = require('../../lib/search');
 const { mergeCopies } = require('../../lib/copies');
+const { mergeBackup, toRestore, replaceCount } = require('../../lib/watchcounts');
 const { code, parseEpisodes } = require('../../lib/playlists');
 const { fromKodi, scoreFor, OmdbClient } = require('../../lib/ratings');
 
@@ -15,6 +16,8 @@ const FAVORITES = 20;
 const LOOKUP_TIME = 5000;
 // A movie that stops after this much of it was watched to the end; the rest is credits.
 const FINISHED = 0.9;
+const RESTORE_TIME = 6000;
+const RESTORES_AT_ONCE = 5;
 const LOOKUPS_AT_ONCE = 5;
 const MAX_LOOKUPS = 50;
 
@@ -180,8 +183,61 @@ module.exports = class KodiDevice extends Homey.Device {
     delete this.cache.movies;
     const movie = await this.find('movies', title);
     if (Boolean(movie.playcount) === watched) return;
-    await this.kodi.setPlaycount(movie.copies, watched ? 1 : 0);
+    await this.saveCount(movie, watched ? 1 : 0);
+  }
+
+  /** Sets how many times a movie has been watched, for every copy of it. */
+  async setWatchCount(title, count) {
+    const times = Number(count);
+    if (!Number.isInteger(times) || times < 0) throw new Error(this.homey.__('bad_count'));
     delete this.cache.movies;
+    const movie = await this.find('movies', title);
+    await this.saveCount(movie, times);
+    return { movie: displayName(movie), before: movie.playcount || 0 };
+  }
+
+  async saveCount(movie, count) {
+    await this.kodi.setPlaycount(movie.copies, count);
+    delete this.cache.movies;
+    const backup = this.watchCounts();
+    const changed = replaceCount(backup, movie, count);
+    if (changed !== backup) await this.setStoreValue('watch_counts', changed);
+  }
+
+  watchCounts() {
+    return this.getStoreValue('watch_counts') || [];
+  }
+
+  /** Saves the counts on the Homey, where they survive that movies are moved and scanned again. */
+  async backUpWatchCounts() {
+    delete this.cache.movies;
+    const backup = mergeBackup(this.watchCounts(), await this.itemsOrFail('movies'));
+    if (!backup.length) throw new Error(this.homey.__('nothing_watched'));
+    await this.setStoreValue('watch_counts', backup);
+    const lines = backup.slice().sort((a, b) => b.count - a.count).map(e => `${displayName(e)} | ${e.count}`);
+    return { list: lines.join('\n'), count: backup.length };
+  }
+
+  /** Raises the counts that are lower than in the backup. What there is no time for is left for the next run. */
+  async restoreWatchCounts() {
+    const backup = this.watchCounts();
+    if (!backup.length) throw new Error(this.homey.__('no_backup'));
+    delete this.cache.movies;
+    const end = Date.now() + RESTORE_TIME;
+    const lost = toRestore(backup, await this.itemsOrFail('movies'));
+    let restored = 0;
+    try {
+      while (restored < lost.length && (restored === 0 || Date.now() < end)) {
+        const batch = lost.slice(restored, restored + RESTORES_AT_ONCE);
+        await Promise.all(batch.map(({ movie, entry }) => (
+          this.kodi.setPlaycount(movie.copies, entry.count, entry.last > (movie.lastplayed || '') ? entry.last : '')
+        )));
+        restored += batch.length;
+      }
+    } finally {
+      delete this.cache.movies;
+    }
+    return { restored, left: lost.length - restored };
   }
 
   /** The most watched movies, and how many times each has been watched. */

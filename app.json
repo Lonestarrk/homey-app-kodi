@@ -60,6 +60,10 @@
           "en": "A title started playing",
           "sv": "En titel började spelas"
         },
+        "hint": {
+          "en": "When anything starts in Kodi: a movie, an episode or another video.",
+          "sv": "När något startar i Kodi: en film, ett avsnitt eller en annan video."
+        },
         "tokens": [
           {
             "name": "title",
@@ -85,6 +89,10 @@
           "en": "Playback was paused",
           "sv": "Uppspelningen pausades"
         },
+        "hint": {
+          "en": "Up to 5 seconds late, because the app asks Kodi every 5 seconds.",
+          "sv": "Kan komma upp till 5 sekunder sent, eftersom appen frågar Kodi var femte sekund."
+        },
         "tokens": [
           {
             "name": "title",
@@ -109,6 +117,10 @@
         "title": {
           "en": "Playback was resumed",
           "sv": "Uppspelningen återupptogs"
+        },
+        "hint": {
+          "en": "When something that was paused goes on.",
+          "sv": "När något som var pausat fortsätter."
         },
         "tokens": [
           {
@@ -222,6 +234,10 @@
           "en": "Playback stopped",
           "sv": "Uppspelningen stoppades"
         },
+        "hint": {
+          "en": "When nothing is playing any more, whether you stopped it or it ended.",
+          "sv": "När inget spelas längre, oavsett om du stoppade det eller om det tog slut."
+        },
         "args": [
           {
             "type": "device",
@@ -295,6 +311,10 @@
         "title": {
           "en": "Play a movie by title",
           "sv": "Spela en film efter titel"
+        },
+        "hint": {
+          "en": "Works with tags. Small mistakes are fine, but nothing starts if several movies fit.",
+          "sv": "Fungerar med taggar. Det gör inget om titeln blir lite fel, men inget startar om flera filmer passar."
         },
         "titleFormatted": {
           "en": "Play the movie titled [[title]]",
@@ -646,6 +666,155 @@
         ]
       },
       {
+        "id": "set_watch_count",
+        "title": {
+          "en": "Set how many times a movie has been watched",
+          "sv": "Ändra hur många gånger en film är sedd"
+        },
+        "titleFormatted": {
+          "en": "Set [[title]] as watched [[count]] times",
+          "sv": "Ange att [[title]] är sedd [[count]] gånger"
+        },
+        "hint": {
+          "en": "Replaces the number in Kodi. 0 makes the movie unwatched.",
+          "sv": "Ersätter antalet i Kodi. 0 gör filmen osedd."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "title",
+            "type": "text",
+            "title": {
+              "en": "Title",
+              "sv": "Titel"
+            },
+            "placeholder": {
+              "en": "Title",
+              "sv": "Titel"
+            }
+          },
+          {
+            "name": "count",
+            "type": "number",
+            "title": {
+              "en": "Times",
+              "sv": "Gånger"
+            },
+            "min": 0,
+            "max": 999,
+            "step": 1,
+            "placeholder": {
+              "en": "3",
+              "sv": "3"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "movie",
+            "type": "string",
+            "title": {
+              "en": "Movie",
+              "sv": "Film"
+            },
+            "example": {
+              "en": "Metropolis (1927)"
+            }
+          },
+          {
+            "name": "before",
+            "type": "number",
+            "title": {
+              "en": "Times before",
+              "sv": "Antal innan"
+            },
+            "example": 1
+          }
+        ]
+      },
+      {
+        "id": "back_up_watch_counts",
+        "title": {
+          "en": "Back up the watch counts",
+          "sv": "Säkerhetskopiera visningarna"
+        },
+        "hint": {
+          "en": "Saves on your Homey how many times you have watched each movie. Run it before you move movies. If Kodi has lost a count, the higher one in the backup is kept.",
+          "sv": "Sparar på din Homey hur många gånger du har sett varje film. Kör det innan du flyttar filmer. Har Kodi tappat ett antal behålls det högre i kopian."
+        },
+        "tokens": [
+          {
+            "name": "list",
+            "type": "string",
+            "title": {
+              "en": "Movies and times",
+              "sv": "Filmer och antal gånger"
+            },
+            "example": {
+              "en": "Metropolis (1927) | 3"
+            }
+          },
+          {
+            "name": "count",
+            "type": "number",
+            "title": {
+              "en": "Number of movies",
+              "sv": "Antal filmer"
+            },
+            "example": 120
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
+        "id": "restore_watch_counts",
+        "title": {
+          "en": "Restore the watch counts",
+          "sv": "Återställ visningarna"
+        },
+        "hint": {
+          "en": "Raises the counts that are lower in Kodi than in the backup, and never lowers any. If some are left, run it again.",
+          "sv": "Höjer de antal som är lägre i Kodi än i säkerhetskopian, och sänker aldrig något. Om några är kvar kör du det igen."
+        },
+        "tokens": [
+          {
+            "name": "restored",
+            "type": "number",
+            "title": {
+              "en": "Restored movies",
+              "sv": "Återställda filmer"
+            },
+            "example": 12
+          },
+          {
+            "name": "left",
+            "type": "number",
+            "title": {
+              "en": "Movies left",
+              "sv": "Filmer kvar"
+            },
+            "example": 0
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
         "id": "scan_library",
         "title": {
           "en": "Update the library",
@@ -976,6 +1145,10 @@
           "en": "Play the next episode of a series",
           "sv": "Spela nästa avsnitt av en serie"
         },
+        "hint": {
+          "en": "The first unwatched episode after the last one you have watched.",
+          "sv": "Det första osedda avsnittet efter det senaste du har sett."
+        },
         "titleFormatted": {
           "en": "Play the next episode of [[show]]",
           "sv": "Spela nästa avsnitt av [[show]]"
@@ -1039,6 +1212,10 @@
         "title": {
           "en": "Play an episode",
           "sv": "Spela ett avsnitt"
+        },
+        "hint": {
+          "en": "Pick the series first, and then the episode.",
+          "sv": "Välj serien först och sedan avsnittet."
         },
         "titleFormatted": {
           "en": "Play [[episode]] of [[show]]",
@@ -1267,6 +1444,10 @@
           "en": "Delete a playlist",
           "sv": "Ta bort en spellista"
         },
+        "hint": {
+          "en": "Removes only the list, not the episodes.",
+          "sv": "Tar bara bort listan, inte avsnitten."
+        },
         "titleFormatted": {
           "en": "Delete the playlist [[name]]",
           "sv": "Ta bort spellistan [[name]]"
@@ -1296,6 +1477,10 @@
         "title": {
           "en": "Skip forward or back",
           "sv": "Hoppa framåt eller bakåt"
+        },
+        "hint": {
+          "en": "In what is playing now.",
+          "sv": "I det som spelas nu."
         },
         "titleFormatted": {
           "en": "Skip [[minutes]] minutes [[direction]]",
@@ -1387,6 +1572,10 @@
           "en": "Turn off subtitles",
           "sv": "Stäng av texten"
         },
+        "hint": {
+          "en": "For what is playing now.",
+          "sv": "För det som spelas nu."
+        },
         "args": [
           {
             "type": "device",
@@ -1401,6 +1590,10 @@
           "en": "Stop playback",
           "sv": "Stoppa uppspelningen"
         },
+        "hint": {
+          "en": "Stops what is playing in Kodi.",
+          "sv": "Stoppar det som spelas i Kodi."
+        },
         "args": [
           {
             "type": "device",
@@ -1414,6 +1607,10 @@
         "title": {
           "en": "Show a notification",
           "sv": "Visa en notis"
+        },
+        "hint": {
+          "en": "Shows a short text on the TV, in Kodi.",
+          "sv": "Visar en kort text på tv:n, i Kodi."
         },
         "titleFormatted": {
           "en": "Show the notification [[message]]",

@@ -301,6 +301,57 @@ test('lists what was added last', async () => {
   assert.strictEqual((await recent('episodes', 1)).titles, 'Breaking Bad 1x02 Two');
 });
 
+test('sets, backs up and restores watch counts', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const changes = () => calls.splice(0).filter(c => c.method === 'VideoLibrary.SetMovieDetails').map(c => c.params);
+  const set = (title, count) => cards.set_watch_count.run({ device, title, count });
+  const film = (movieid, title, playcount, extra) => ({ movieid, title, year: 2000, playcount, ...extra });
+  const backUp = () => cards.back_up_watch_counts.run({ device });
+  const restore = () => cards.restore_watch_counts.run({ device });
+
+  await assert.rejects(restore(), /no_backup/);
+  assert.deepStrictEqual(await set('Alien', 4), { movie: 'Alien (1979)', before: 1 });
+  assert.deepStrictEqual(changes(), [{ movieid: 1, playcount: 4 }]);
+  await assert.rejects(set('Alien', -1), /bad_count/);
+  await assert.rejects(set('Alien', 1.5), /bad_count/);
+  await assert.rejects(set('Dune', 2), /several titles/);
+
+  const last = '2026-01-02 20:00:00';
+  movies = [film(1, 'Seen', 5, { lastplayed: last }), film(2, 'Renamed', 3, { uniqueid: { imdb: 'tt2' } }), film(3, 'New', 0)];
+  assert.deepStrictEqual(await backUp(), { list: 'Seen (2000) | 5\nRenamed (2000) | 3', count: 2 });
+
+  // Moved and scanned again: new ids, and the counts are gone. One of them has been watched since.
+  movies = [film(11, 'Seen', 1), film(12, 'Other name', 0, { uniqueid: { imdb: 'tt2' } }), film(13, 'New', 2),
+    film(14, 'Seen', 0, { year: 1950 })];
+  assert.strictEqual((await backUp()).count, 3, 'does not lose the old counts');
+  changes();
+  assert.deepStrictEqual(await restore(), { restored: 2, left: 0 });
+  assert.deepStrictEqual(changes().sort((a, b) => a.movieid - b.movieid), [
+    { movieid: 11, playcount: 5, lastplayed: last }, { movieid: 12, playcount: 3 },
+  ]);
+
+  // A count that is lowered on purpose stays low.
+  await set('Other name', 0);
+  await set('New', 1);
+  movies = [film(12, 'Other name', 0, { uniqueid: { imdb: 'tt2' } }), film(13, 'New', 1)];
+  assert.deepStrictEqual(await restore(), { restored: 0, left: 0 });
+
+  // A large library takes several runs.
+  movies = Array.from({ length: 12 }, (_, i) => film(i + 1, `Film number ${i}`, 2));
+  await backUp();
+  movies = movies.map(m => ({ ...m, playcount: 0 }));
+  const { now } = Date;
+  let time = 0;
+  Date.now = () => { time += 60000; return time; };
+  try {
+    assert.deepStrictEqual(await restore(), { restored: 5, left: 7 });
+  } finally {
+    Date.now = now;
+  }
+});
+
 test('marks movies, and updates and cleans the library', async () => {
   const { cards } = await makeCards();
   const device = makeDevice();

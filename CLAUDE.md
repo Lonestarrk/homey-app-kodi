@@ -31,8 +31,10 @@ openspec validate --all --strict
   `lib/ratings.js` ratings from Kodi and OMDb.
 - `lib/copies.js` merges copies of a movie when the list is read; `KodiClient.bestCopy` picks the one to play.
 - `lib/playlists.js` reads episode lists such as "1x10, 1x13-16, s2"; the playlists are in the device's store.
+- `lib/watchcounts.js` the backup of how many times movies have been watched, also in the device's store.
 - `drivers/kodi/driver.js` connects the flow cards and pairing; `device.js` does the work and polls Kodi every 5 seconds.
-- `drivers/kodi/driver.flow.compose.json` the cards; `locales/` other texts; `openspec/specs` what the app shall do.
+- `drivers/kodi/driver.flow.compose.json` the cards; `docs/cards.md` and
+  `docs/kort.md` explain them to the user, and are updated with them; `locales/` other texts; `openspec/specs` what the app shall do.
 
 ## Learned from a real Kodi
 
