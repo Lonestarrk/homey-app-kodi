@@ -59,7 +59,7 @@ Not tried yet:
 3. Other Kodi versions and skins.
 
 Next step: `git pull`, start `homey app run` again, and try the cards that are left. Fix what fails, and add a test for
-it. When it works, run `homey app install`. Publishing comes later, with `homey app publish`.
+it. When it works, run `homey app install`. Publishing is described in `docs/store-submission.md`.
 
 Also open: the description of the repository on GitHub was empty when last checked. The owner wants
 "Homey app for searching and playing movies in Kodi".

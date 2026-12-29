@@ -1,0 +1,3 @@
+Sök i ditt eget filmbibliotek från ett flöde, på titel, genre, år eller regissör, och starta det du hittar på tv:n. Svårt att välja? Få ett förslag bland filmerna du inte har sett, med ett betyg som du bestämmer. Serier fortsätter med nästa osedda avsnitt. Filmer och avsnitt har egna triggers, så ljuset kan dimmas för en film, vara lite starkare för en serie och tändas igen när du pausar.
+
+Innan du lägger till enheten öppnar du Inställningar, Tjänster, Kontroll i Kodi, slår på "Tillåt fjärrstyrning via HTTP" och anger ett användarnamn och ett lösenord. Sedan letar Homey efter Kodi i ditt nätverk. Det här är en fristående app som inte är gjord eller godkänd av Kodi-teamet. Kodi är ett varumärke som tillhör XBMC Foundation.

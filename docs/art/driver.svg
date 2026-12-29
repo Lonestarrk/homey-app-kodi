@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#28406e"/><stop offset=".5" stop-color="#a95d7e"/><stop offset="1" stop-color="#ffc884"/></linearGradient>
+<linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3c68"/><stop offset="1" stop-color="#1e2142"/></linearGradient>
+<linearGradient id="frame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#454b52"/><stop offset=".06" stop-color="#15181c"/><stop offset="1" stop-color="#0c0e11"/></linearGradient>
+<linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b727a"/><stop offset="1" stop-color="#3b4148"/></linearGradient>
+<linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3138"/><stop offset="1" stop-color="#14171b"/></linearGradient>
+<linearGradient id="leg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2e33"/><stop offset=".5" stop-color="#6b7177"/><stop offset="1" stop-color="#23272b"/></linearGradient>
+<radialGradient id="sun"><stop offset="0" stop-color="#fffbe2"/><stop offset=".4" stop-color="#ffe6a0"/><stop offset="1" stop-color="#ffcf80" stop-opacity="0"/></radialGradient>
+<filter id="b"><feGaussianBlur stdDeviation="12"/></filter><clipPath id="c"><rect x="54" y="164" width="892" height="502" rx="4"/></clipPath></defs>
+<rect width="1000" height="1000" fill="#fff"/>
+<ellipse cx="500" cy="868" rx="400" ry="22" opacity=".28" filter="url(#b)"/>
+<path d="M462 680h76v72h-76z" fill="url(#leg)"/><path d="M330 752h340l22 18H308z" fill="url(#top)"/><path d="M308 770h384v8H308z" fill="#23272b"/>
+<rect x="40" y="150" width="920" height="536" rx="14" fill="url(#frame)"/>
+<g clip-path="url(#c)"><rect x="54" y="164" width="892" height="502" fill="url(#sky)"/><circle cx="640" cy="430" r="150" fill="url(#sun)"/>
+<path d="M54 480l130-120 90 70 150-170 130 160 90-60 120 120 110-90 72 60v220H54z" fill="#6d4b76"/><path d="M54 560c150-60 260 20 400 30s320-90 492-40v120H54z" fill="url(#hill)"/>
+<path d="M54 164h640L54 560z" fill="#fff" opacity=".07"/></g>
+<path d="M330 800h340l44 32H286z" fill="url(#top)"/><rect x="286" y="832" width="428" height="42" rx="5" fill="url(#front)"/><circle cx="684" cy="853" r="5" fill="#6fd0ff"/><rect x="312" y="850" width="90" height="6" rx="3" fill="#0a0c0e"/>
+</svg>

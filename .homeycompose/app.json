@@ -11,8 +11,8 @@
     "sv": "Kodi-bibliotek"
   },
   "description": {
-    "en": "Search your Kodi library and start movies and episodes",
-    "sv": "Sök i ditt Kodi-bibliotek och starta filmer och avsnitt"
+    "en": "Find tonight's movie and let your home set the scene",
+    "sv": "Hitta kvällens film och låt hemmet sätta stämningen"
   },
   "category": [
     "video"
@@ -23,9 +23,32 @@
     "name": "Jimmy"
   },
   "source": "https://github.com/Lonestarrk/homey-app-kodi",
+  "homepage": "https://github.com/Lonestarrk/homey-app-kodi",
+  "bugs": {
+    "url": "https://github.com/Lonestarrk/homey-app-kodi/issues"
+  },
+  "support": "https://github.com/Lonestarrk/homey-app-kodi/issues",
   "images": {
     "small": "/assets/images/small.png",
     "large": "/assets/images/large.png",
     "xlarge": "/assets/images/xlarge.png"
+  },
+  "tags": {
+    "en": [
+      "kodi",
+      "movies",
+      "series",
+      "media player",
+      "home theater",
+      "subtitles"
+    ],
+    "sv": [
+      "kodi",
+      "filmer",
+      "serier",
+      "mediaspelare",
+      "hemmabio",
+      "undertexter"
+    ]
   }
 }

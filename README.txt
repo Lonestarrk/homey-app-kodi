@@ -1,0 +1,3 @@
+Search your own movie library from a Flow, by title, genre, year or director, and start what you find on the TV. Can't decide? Get a suggestion among the movies you haven't watched, with a rating that you choose. Series continue with the next unwatched episode. Movies and episodes have separate triggers, so the lights can dim for a movie, stay a little brighter for a series, and come back up when you pause.
+
+Before you add the device, open Settings, Services, Control in Kodi, turn on "Allow remote control via HTTP" and set a username and a password. Homey then looks for Kodi on your network. This is an independent app, not made or endorsed by the Kodi team. Kodi is a trademark of the XBMC Foundation.

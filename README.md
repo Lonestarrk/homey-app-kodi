@@ -33,8 +33,9 @@ Flow actions:
 - **Stop playback**
 - **Show a notification**
 
-Flow triggers: a title started playing, playback was paused, resumed or stopped, a movie started, an episode started, and a movie was watched
-to the end. The app asks Kodi every 5 seconds, so a flow can start a few seconds late.
+Flow triggers: a title started playing, playback was paused, resumed or stopped, a movie started, an
+episode started, and a movie was watched to the end. The app asks Kodi every 5 seconds, so a flow can start a few seconds
+late.
 
 If a movie is in the library more than once, the copy with the highest resolution is played. Copies whose files are gone
 are skipped.
