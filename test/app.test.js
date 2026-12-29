@@ -286,6 +286,34 @@ test('lists movies', async () => {
   assert.deepStrictEqual(await list('qqqq', 10), { titles: '', first: '', count: 0 });
 });
 
+test('lists the whole library, movies and series apart', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const asked = method => calls.filter(c => c.method === `VideoLibrary.${method}`).length;
+  const all = await cards.all_movies.run({ device });
+  assert.strictEqual(all.count, 5);
+  assert.deepStrictEqual(all.list.split('\n').slice(0, 2), [
+    'Alien (1979) | Horror | Ridley Scott | watched', 'Aliens (1986) | Action | James Cameron |',
+  ]);
+  assert.strictEqual(asked('GetTVShows'), 0, 'series are not read for movies');
+
+  shows = [{ tvshowid: 7, title: 'Breaking\nBad', year: 2008, genre: ['Drama', 'Crime'], episode: 3, watchedepisodes: 1 }];
+  assert.deepStrictEqual(await cards.all_shows.run({ device }), {
+    list: 'Breaking Bad (2008) | Drama, Crime | 1/3 watched_episodes', count: 1,
+  });
+  assert.strictEqual(asked('GetMovies'), 1, 'movies are not read for series');
+
+  movies = Array.from({ length: 1500 }, (_, i) => ({ movieid: i, title: `Movie ${i}`, year: 2000 }));
+  const many = await cards.all_movies.run({ device });
+  assert.strictEqual(many.count, 1500, 'read anew, and without a limit');
+  assert.strictEqual(many.list.split('\n').length, 1500);
+  movies = [];
+  shows = [];
+  await assert.rejects(cards.all_movies.run({ device }), /empty_library/);
+  await assert.rejects(cards.all_shows.run({ device }), /no_shows/);
+});
+
 test('finds a movie that was just added, and reports an empty library', async () => {
   const device = makeDevice();
   await device.onInit();

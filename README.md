@@ -10,6 +10,8 @@ Flow actions:
 - **Play a movie by title**: takes text, so it works with tags. Small mistakes are fine, but it fails rather than
   guesses if several titles fit
 - **Get a list of movies**: the matches as tags, for Advanced Flow
+- **Get all movies** and **Get all series**: the whole library as a tag, one line per title. Movies have genre, director
+  and whether they are watched; series have genre and how many episodes are watched
 - **Get my favorite movies**: the 20 movies you have watched the most, with and without how many times, as tags or in
   Homey's timeline
 - **Suggest an unwatched movie**: by genre and lowest rating on Rotten Tomatoes, IMDb, Metacritic, TMDB or the average.

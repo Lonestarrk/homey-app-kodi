@@ -56,6 +56,30 @@
       ]
     },
     {
+      "id": "all_movies",
+      "title": { "en": "Get all movies", "sv": "Hämta alla filmer" },
+      "hint": {
+        "en": "Lists every movie in the library with its genre, its director and whether you have watched it. The list can be used in Advanced Flow.",
+        "sv": "Listar alla filmer i biblioteket med genre, regissör och om du har sett dem. Listan kan användas i Avancerat flöde."
+      },
+      "tokens": [
+        { "name": "list", "type": "string", "title": { "en": "Movies", "sv": "Filmer" }, "example": { "en": "Metropolis (1927) | Drama | Fritz Lang | watched", "sv": "Metropolis (1927) | Drama | Fritz Lang | sedd" } },
+        { "name": "count", "type": "number", "title": { "en": "Number of movies", "sv": "Antal filmer" }, "example": 1 }
+      ]
+    },
+    {
+      "id": "all_shows",
+      "title": { "en": "Get all series", "sv": "Hämta alla serier" },
+      "hint": {
+        "en": "Lists every series in the library with its genre and how many episodes you have watched. The list can be used in Advanced Flow.",
+        "sv": "Listar alla serier i biblioteket med genre och hur många avsnitt du har sett. Listan kan användas i Avancerat flöde."
+      },
+      "tokens": [
+        { "name": "list", "type": "string", "title": { "en": "Series", "sv": "Serier" }, "example": { "en": "Breaking Bad (2008) | Drama | 3/62 watched", "sv": "Breaking Bad (2008) | Drama | 3/62 sedda" } },
+        { "name": "count", "type": "number", "title": { "en": "Number of series", "sv": "Antal serier" }, "example": 1 }
+      ]
+    },
+    {
       "id": "favorite_movies",
       "title": { "en": "Get my favorite movies", "sv": "Hämta mina favoritfilmer" },
       "titleFormatted": { "en": "Get my favorite movies and [[show]]", "sv": "Hämta mina favoritfilmer och [[show]]" },

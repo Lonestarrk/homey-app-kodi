@@ -134,6 +134,29 @@ module.exports = class KodiDevice extends Homey.Device {
     return { titles: names.join('\n'), first: names[0] || '', count: found.length };
   }
 
+  /**
+   * The whole library, read anew, with a line for each title. The fields always come in the same order,
+   * and are left empty when Kodi does not know them.
+   */
+  async listAll(kind, fields) {
+    delete this.cache[kind];
+    const items = await this.itemsOrFail(kind);
+    const line = item => [displayName(item), ...fields(item)].join(' | ').replace(/\s+/g, ' ').trim();
+    return { list: items.map(line).join('\n'), count: items.length };
+  }
+
+  allMovies() {
+    return this.listAll('movies', m => [
+      (m.genre || []).join(', '), (m.director || []).join(', '), m.playcount ? this.homey.__('watched') : '',
+    ]);
+  }
+
+  allShows() {
+    return this.listAll('shows', s => [
+      (s.genre || []).join(', '), `${s.watchedepisodes || 0}/${s.episode || 0} ${this.homey.__('watched_episodes')}`,
+    ]);
+  }
+
   /** The most watched movies, and how many times each has been watched. */
   async favoriteMovies(show) {
     delete this.cache.movies; // The counts change when a movie ends.

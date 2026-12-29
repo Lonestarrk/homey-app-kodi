@@ -1,5 +1,6 @@
 {
   "watched": "watched",
+  "watched_episodes": "watched",
   "no_unwatched": "There are no unwatched episodes",
   "empty_library": "The Kodi library has no movies",
   "no_unwatched_movie": "No unwatched movie matches",
