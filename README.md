@@ -30,6 +30,10 @@ Flow actions:
 - **Change chapter**: next or previous, or a big step if the video has no chapters
 - **Play the next episode of a series**, picked from a list or by name as text
 - **Play an episode**
+- **Save a playlist** of episodes of a series, such as `1x10, 1x13-16, s2`, under a name of its own. `s2` is all of
+  season 2. Episodes that are not in the library are kept, and played once they are
+- **Play a playlist**: go on where you left it, or from the beginning. The episodes are put in Kodi's queue
+- **Get all playlists** and **Delete a playlist**
 - **Stop playback**
 - **Show a notification**
 
@@ -41,6 +45,12 @@ If a movie is in the library more than once, the copy with the highest resolutio
 are skipped.
 
 The device also has play/pause, next, previous, volume, mute and what is playing now.
+
+## Playlists
+
+Playlists are saved on your Homey, in the Kodi device, because Kodi cannot save them for other apps. Removing the device
+removes them. The app remembers how far you have come in the playlist you started last, also when you have seen the
+episodes before. An episode counts as finished when 90 percent of it has been played.
 
 ## Ratings
 

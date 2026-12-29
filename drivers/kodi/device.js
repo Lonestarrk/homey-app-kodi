@@ -2,8 +2,9 @@
 
 const Homey = require('homey');
 const KodiClient = require('../../lib/KodiClient');
-const { search, findOne, hasGenre, displayName, nextEpisode } = require('../../lib/search');
+const { normalize, search, findOne, hasGenre, displayName, nextEpisode } = require('../../lib/search');
 const { mergeCopies } = require('../../lib/copies');
+const { code, parseEpisodes } = require('../../lib/playlists');
 const { fromKodi, scoreFor, OmdbClient } = require('../../lib/ratings');
 
 const POLL_INTERVAL = 5000;
@@ -307,6 +308,104 @@ module.exports = class KodiDevice extends Homey.Device {
     await this.playNextEpisode((await this.find('shows', name)).tvshowid);
   }
 
+  // --- Playlists ---
+  // Kept on the Homey, since Kodi cannot save playlists over JSON-RPC. Episodes are kept by number, because
+  // their ids change when Kodi refreshes them. `next` is the episode to go on with, or '' after the last one.
+
+  playlists() {
+    return this.getStoreValue('playlists') || [];
+  }
+
+  findPlaylist(name) {
+    const playlists = this.playlists();
+    if (!playlists.length) throw new Error(this.homey.__('no_playlists'));
+    try {
+      return findOne(playlists.map(p => ({ title: p.name, playlist: p })), name).playlist;
+    } catch (err) {
+      if (!err.notFound) throw err;
+      throw new Error(`${this.homey.__('playlist_not_found')}: ${playlists.map(p => p.name).join(', ')}`);
+    }
+  }
+
+  /** Saves a playlist, in place of one with the same name. */
+  async savePlaylist(rawName, showName, text) {
+    const name = String(rawName || '').trim();
+    if (!normalize(name)) throw new Error(this.homey.__('no_playlist_name'));
+    const show = await this.find('shows', showName);
+    const library = await this.kodi.getEpisodes(show.tvshowid);
+    const episodes = parseEpisodes(text, library);
+    const existing = new Set(library.map(code));
+    const missing = episodes.filter(e => !existing.has(e));
+    if (missing.length === episodes.length) throw new Error(this.homey.__('no_playlist_episodes'));
+
+    const playlists = this.playlists();
+    const playlist = { name, show: displayName(show), title: show.title, episodes };
+    const same = p => normalize(p.name) === normalize(name);
+    const old = playlists.find(same);
+    // Changing a list does not lose the place in it.
+    if (old && old.show === playlist.show && episodes.includes(old.next)) playlist.next = old.next;
+    await this.setStoreValue('playlists', [...playlists.filter(p => !same(p)), playlist]);
+    return { count: episodes.length, missing: missing.join(', ') };
+  }
+
+  async deletePlaylist(name) {
+    const { name: found } = this.findPlaylist(name);
+    await this.setStoreValue('playlists', this.playlists().filter(p => p.name !== found));
+  }
+
+  listPlaylists() {
+    const playlists = this.playlists();
+    const line = p => [p.name, p.show, p.episodes.join(', '), p.next || ''].join(' | ');
+    return { list: playlists.map(line).join('\n'), count: playlists.length };
+  }
+
+  /** Plays a playlist from where it was left. The first time, that is after the last watched episode in it. */
+  async playPlaylist(name, fromBeginning) {
+    const playlist = this.findPlaylist(name);
+    const show = await this.find('shows', playlist.show);
+    const library = new Map((await this.kodi.getEpisodes(show.tvshowid)).map(e => [code(e), e]));
+    const queue = playlist.episodes.filter(e => library.has(e));
+    if (!queue.length) throw new Error(this.homey.__('no_playlist_episodes'));
+
+    let start = 0;
+    if (!fromBeginning && playlist.next) {
+      const rest = playlist.episodes.slice(playlist.episodes.indexOf(playlist.next));
+      start = queue.findIndex(e => rest.includes(e));
+      if (start < 0) throw new Error(this.homey.__('rest_missing'));
+    } else if (!fromBeginning && playlist.next === undefined) {
+      const episode = nextEpisode(queue.map(e => library.get(e)));
+      if (episode) start = queue.indexOf(code(episode));
+    }
+
+    const episode = library.get(queue[start]);
+    await this.kodi.playEpisodes(queue.map(e => library.get(e).episodeid), start);
+    await this.setStoreValue('active_playlist', playlist.name);
+    await this.setNext(playlist.name, queue[start]);
+    const position = !fromBeginning && episode.resume ? episode.resume.position : 0;
+    // A disk may take long to start, so the card does not wait for this.
+    if (position > 0) this.resuming = this.kodi.resumeEpisode(episode.episodeid, position).catch(err => this.error(err));
+    this.schedulePoll(1500);
+    return { episode: `${playlist.title} ${queue[start]} ${episode.title}` };
+  }
+
+  async setNext(name, next) {
+    const playlists = this.playlists();
+    const playlist = playlists.find(p => p.name === name);
+    if (!playlist || playlist.next === next) return;
+    await this.setStoreValue('playlists', playlists.map(p => (p === playlist ? { ...p, next } : p)));
+  }
+
+  /** Remembers how far the playlist that was started last has come. */
+  async followPlaylist({ episode, position, duration }) {
+    if (!episode || !duration) return;
+    const name = this.getStoreValue('active_playlist');
+    const playlist = name && this.playlists().find(p => p.name === name);
+    if (!playlist || playlist.title !== episode.show) return;
+    const index = playlist.episodes.indexOf(code(episode));
+    if (index < 0) return;
+    await this.setNext(name, playlist.episodes[position >= FINISHED * duration ? index + 1 : index] || '');
+  }
+
   async setPlaying(play) {
     await this.kodi.control('Player.PlayPause', { play });
   }
@@ -387,6 +486,8 @@ module.exports = class KodiDevice extends Homey.Device {
     await this.setCapabilityValue('speaker_artist', state.subtitle);
     await this.setCapabilityValue('speaker_duration', state.duration);
     await this.setCapabilityValue('speaker_position', state.position);
+
+    await this.followPlaylist(state);
 
     const previous = this.last;
     this.last = { ...state, at: Date.now() };

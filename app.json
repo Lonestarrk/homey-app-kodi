@@ -1077,6 +1077,221 @@
         ]
       },
       {
+        "id": "save_playlist",
+        "title": {
+          "en": "Save a playlist of episodes",
+          "sv": "Spara en spellista med avsnitt"
+        },
+        "titleFormatted": {
+          "en": "Save [[episodes]] of [[show]] as the playlist [[name]]",
+          "sv": "Spara [[episodes]] av [[show]] som spellistan [[name]]"
+        },
+        "hint": {
+          "en": "Write the episodes as 1x10, 1x13-16, s2, where s2 is all of season 2. A playlist with the same name is replaced.",
+          "sv": "Skriv avsnitten som 1x10, 1x13-16, s2, där s2 är hela säsong 2. En spellista med samma namn ersätts."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "episodes",
+            "type": "text",
+            "title": {
+              "en": "Episodes",
+              "sv": "Avsnitt"
+            },
+            "placeholder": {
+              "en": "1x10, 1x13-16",
+              "sv": "1x10, 1x13-16"
+            }
+          },
+          {
+            "name": "show",
+            "type": "text",
+            "title": {
+              "en": "Series",
+              "sv": "Serie"
+            },
+            "placeholder": {
+              "en": "Series",
+              "sv": "Serie"
+            }
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "title": {
+              "en": "Playlist",
+              "sv": "Spellista"
+            },
+            "placeholder": {
+              "en": "Name",
+              "sv": "Namn"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "count",
+            "type": "number",
+            "title": {
+              "en": "Number of episodes",
+              "sv": "Antal avsnitt"
+            },
+            "example": 5
+          },
+          {
+            "name": "missing",
+            "type": "string",
+            "title": {
+              "en": "Episodes not in the library",
+              "sv": "Avsnitt som saknas i biblioteket"
+            },
+            "example": "2x01, 2x02"
+          }
+        ]
+      },
+      {
+        "id": "play_playlist",
+        "title": {
+          "en": "Play a playlist",
+          "sv": "Spela en spellista"
+        },
+        "titleFormatted": {
+          "en": "Play the playlist [[name]] [[start]]",
+          "sv": "Spela spellistan [[name]] [[start]]"
+        },
+        "hint": {
+          "en": "Small mistakes in the name are fine.",
+          "sv": "Det gör inget om namnet blir lite fel."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "title": {
+              "en": "Playlist",
+              "sv": "Spellista"
+            },
+            "placeholder": {
+              "en": "Name",
+              "sv": "Namn"
+            }
+          },
+          {
+            "name": "start",
+            "type": "dropdown",
+            "title": {
+              "en": "Start",
+              "sv": "Start"
+            },
+            "values": [
+              {
+                "id": "continue",
+                "title": {
+                  "en": "from where it was left",
+                  "sv": "där den slutade"
+                }
+              },
+              {
+                "id": "beginning",
+                "title": {
+                  "en": "from the beginning",
+                  "sv": "från början"
+                }
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "name": "episode",
+            "type": "string",
+            "title": {
+              "en": "Episode",
+              "sv": "Avsnitt"
+            },
+            "example": "Example 1x10 Title"
+          }
+        ]
+      },
+      {
+        "id": "list_playlists",
+        "title": {
+          "en": "Get all playlists",
+          "sv": "Hämta alla spellistor"
+        },
+        "hint": {
+          "en": "One line per playlist: name, series, episodes and the episode to go on with.",
+          "sv": "En rad per spellista: namn, serie, avsnitt och avsnittet som är på tur."
+        },
+        "tokens": [
+          {
+            "name": "list",
+            "type": "string",
+            "title": {
+              "en": "Playlists",
+              "sv": "Spellistor"
+            },
+            "example": "Favorites | Example | 1x10, 1x13 | 1x13"
+          },
+          {
+            "name": "count",
+            "type": "number",
+            "title": {
+              "en": "Number of playlists",
+              "sv": "Antal spellistor"
+            },
+            "example": 2
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
+        "id": "delete_playlist",
+        "title": {
+          "en": "Delete a playlist",
+          "sv": "Ta bort en spellista"
+        },
+        "titleFormatted": {
+          "en": "Delete the playlist [[name]]",
+          "sv": "Ta bort spellistan [[name]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "title": {
+              "en": "Playlist",
+              "sv": "Spellista"
+            },
+            "placeholder": {
+              "en": "Name",
+              "sv": "Namn"
+            }
+          }
+        ]
+      },
+      {
         "id": "skip_minutes",
         "title": {
           "en": "Skip forward or back",

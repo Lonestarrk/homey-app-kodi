@@ -11,6 +11,7 @@ const load = Module._load;
 Module._load = (name, ...rest) => (name === 'homey' ? { App: Base, Driver: Base, Device: Base } : load(name, ...rest));
 const KodiClient = require('../lib/KodiClient');
 const { nextEpisode, findOne, search } = require('../lib/search');
+const { parseEpisodes } = require('../lib/playlists');
 const { fromKodi, scoreFor, parseOmdb, OmdbClient } = require('../lib/ratings');
 const Device = require('../drivers/kodi/device');
 const Driver = require('../drivers/kodi/driver');
@@ -42,6 +43,8 @@ const replies = {
   'VideoLibrary.Scan': () => 'OK',
   'VideoLibrary.Clean': () => 'OK',
   'Player.Open': () => 'OK',
+  'Playlist.Clear': () => 'OK',
+  'Playlist.Add': () => 'OK',
   'Player.Stop': () => 'OK',
   'Player.Seek': () => 'OK',
   'Player.SetSubtitle': () => 'OK',
@@ -130,6 +133,7 @@ beforeEach(() => { calls = []; playing = false; movies = library; page = null; p
 function makeDevice(triggers = []) {
   const device = new Device();
   device.values = {};
+  device.store = {};
   device.homey = {
     __: key => key,
     timeline: [],
@@ -140,6 +144,8 @@ function makeDevice(triggers = []) {
   };
   Object.assign(device, {
     getSettings: () => settings,
+    getStoreValue: k => device.store[k],
+    setStoreValue: async (k, v) => { device.store[k] = JSON.parse(JSON.stringify(v)); },
     registerCapabilityListener: () => {},
     getAvailable: () => true,
     setCapabilityValue: async (k, v) => { device.values[k] = v; },
@@ -740,4 +746,85 @@ test('turns off subtitles', async () => {
   playing = true;
   await cards.subtitles_off.run({ device });
   assert.deepStrictEqual(calls.pop().params, { playerid: 1, subtitle: 'off' });
+});
+
+test('reads lists of episodes', () => {
+  const lib = [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [3, 1]].map(([season, episode]) => ({ season, episode }));
+  const read = text => parseEpisodes(text, lib).join(' ');
+  assert.strictEqual(read('1x10, 1x13-16, 18; S02E01'), '1x10 1x13 1x14 1x15 1x16 1x18 2x01');
+  assert.strictEqual(read('1x2 – 2x1, s3'), '1x02 1x03 2x01 3x01');
+  assert.strictEqual(read('s01e01-e02 1x01'), '1x01 1x02');
+  assert.strictEqual(read('2x1\n1x1'), '2x01 1x01');
+  for (const bad of ['', 'ten', '5', '1x5-2', '1x1-9999', '2x1-1x1', 's9']) assert.throws(() => read(bad), Error, bad);
+});
+
+test('saves several playlists, and goes on where each was left', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const all = [1, 2, 3, 4].map(n => ({ episodeid: 20 + n, title: `E${n}`, season: 1, episode: n, playcount: 1 }));
+  const { 'VideoLibrary.GetEpisodes': getEpisodes, 'Player.GetItem': getItem } = replies;
+  replies['VideoLibrary.GetEpisodes'] = () => ({ episodes: all.slice() });
+  const save = (name, list) => cards.save_playlist.run({ device, name, show: 'breaking bad', episodes: list });
+  const play = (name, start = 'continue') => cards.play_playlist.run({ device, name, start });
+  const added = () => calls.filter(c => c.method === 'Playlist.Add').pop().params.item.map(i => i.episodeid);
+  const watch = (episode, position) => device.followPlaylist({
+    episode: { show: 'Breaking Bad', season: 1, episode }, position, duration: 100,
+  });
+  try {
+    await assert.rejects(play('Best'), /no_playlists/);
+    assert.deepStrictEqual(await save('Best', '1x1, 1x3-5'), { count: 4, missing: '1x05' });
+    await save('Other', '1x2, 1x4');
+    await assert.rejects(save(' ', '1x1'), /no_playlist_name/);
+    await assert.rejects(save('None', '7x1'), /no_playlist_episodes/);
+
+    // Everything is watched already, so it starts from the top.
+    assert.deepStrictEqual(await play('best'), { episode: 'Breaking Bad 1x01 E1' });
+    assert.deepStrictEqual(added(), [21, 23, 24]);
+    assert.deepStrictEqual(opened().pop(), { item: { playlistid: 1, position: 0 } });
+    await watch(1, 95);
+    await watch(3, 40);
+    await watch(2, 40); // not in the list
+    all[2].resume = { position: 40 };
+    playing = true;
+    replies['Player.GetItem'] = () => ({ item: { id: 23, type: 'episode', showtitle: 'Breaking Bad', season: 1, episode: 3 } });
+    await play('Best');
+    await device.resuming;
+    assert.strictEqual(opened().pop().item.position, 1);
+    assert.deepStrictEqual(calls.filter(c => c.method === 'Player.Seek').pop().params.value.time,
+      { hours: 0, minutes: 0, seconds: 40, milliseconds: 0 });
+
+    await play('Other');
+    assert.deepStrictEqual(added(), [22, 24]);
+    await watch(4, 95);
+    assert.strictEqual((await cards.list_playlists.run({ device })).list,
+      'Best | Breaking Bad | 1x01, 1x03, 1x04, 1x05 | 1x03\nOther | Breaking Bad | 1x02, 1x04 | ');
+    await play('Other'); // finished, so it starts over
+    assert.strictEqual(opened().pop().item.position, 0);
+
+    await save('best', '1x3, 1x4, 1x5'); // keeps the place
+    await play('Best');
+    await device.resuming;
+    assert.strictEqual(opened().pop().item.position, 0);
+    await watch(4, 95);
+    await assert.rejects(play('Best'), /rest_missing/);
+    await play('Best', 'beginning');
+    await device.poll();
+    assert.strictEqual(device.store.playlists.find(p => p.name === 'best').next, '1x03');
+
+    await cards.delete_playlist.run({ device, name: 'Other' });
+    assert.strictEqual((await cards.list_playlists.run({ device })).count, 1);
+    await assert.rejects(play('Zzz'), /playlist_not_found: best/);
+  } finally {
+    Object.assign(replies, { 'VideoLibrary.GetEpisodes': getEpisodes, 'Player.GetItem': getItem });
+  }
+});
+
+test('a new playlist starts after the last watched episode in it', async () => {
+  const device = makeDevice();
+  await device.onInit();
+  replies['VideoLibrary.GetEpisodes'] = () => ({ episodes: episodes.slice() });
+  await device.savePlaylist('New', 'Breaking Bad', '1x1-2');
+  await device.playPlaylist('New');
+  assert.strictEqual(opened()[0].item.position, 1);
 });

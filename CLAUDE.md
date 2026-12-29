@@ -30,6 +30,7 @@ openspec validate --all --strict
 - `lib/KodiClient.js` JSON-RPC over HTTP; `lib/search.js` title search that tolerates mistakes, and next episode;
   `lib/ratings.js` ratings from Kodi and OMDb.
 - `lib/copies.js` merges copies of a movie when the list is read; `KodiClient.bestCopy` picks the one to play.
+- `lib/playlists.js` reads episode lists such as "1x10, 1x13-16, s2"; the playlists are in the device's store.
 - `drivers/kodi/driver.js` connects the flow cards and pairing; `device.js` does the work and polls Kodi every 5 seconds.
 - `drivers/kodi/driver.flow.compose.json` the cards; `locales/` other texts; `openspec/specs` what the app shall do.
 

@@ -44,6 +44,13 @@ module.exports = class KodiDriver extends Homey.Driver {
     ));
     playEpisode.registerRunListener(args => args.device.playEpisode(args.episode.id));
 
+    flow.getActionCard('save_playlist')
+      .registerRunListener(args => args.device.savePlaylist(args.name, args.show, args.episodes));
+    flow.getActionCard('play_playlist')
+      .registerRunListener(args => args.device.playPlaylist(args.name, args.start === 'beginning'));
+    flow.getActionCard('list_playlists').registerRunListener(async ({ device }) => device.listPlaylists());
+    flow.getActionCard('delete_playlist').registerRunListener(args => args.device.deletePlaylist(args.name));
+
     flow.getActionCard('skip_chapter')
       .registerRunListener(args => args.device.skipChapter(args.direction !== 'previous'));
     flow.getActionCard('skip_minutes')

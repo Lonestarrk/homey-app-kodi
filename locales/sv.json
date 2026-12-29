@@ -15,6 +15,11 @@
   "is_playing": "Något spelas i Kodi, så sidan öppnades inte",
   "page_not_opened": "Kodi öppnade inte sidan. Är en dialogruta öppen på tv:n?",
   "suggestion": "Filmtips",
+  "no_playlists": "Det finns inga sparade spellistor",
+  "playlist_not_found": "Det finns ingen spellista med det namnet. Sparade",
+  "no_playlist_name": "Ge spellistan ett namn",
+  "no_playlist_episodes": "Inget av avsnitten i spellistan finns i Kodis bibliotek",
+  "rest_missing": "Resten av spellistan finns inte i Kodis bibliotek",
   "pair": {
     "title": "Anslut till Kodi",
     "intro": "Gå till Inställningar, Tjänster, Kontroll i Kodi och slå på fjärrstyrning via HTTP. Port, användarnamn och lösenord står där.",
