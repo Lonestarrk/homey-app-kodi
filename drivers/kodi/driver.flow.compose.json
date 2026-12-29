@@ -7,6 +7,42 @@
         { "name": "title", "type": "string", "title": { "en": "Title", "sv": "Titel" }, "example": "Metropolis" }
       ]
     },
+    {
+      "id": "playback_paused",
+      "title": { "en": "Playback was paused", "sv": "Uppspelningen pausades" },
+      "tokens": [
+        { "name": "title", "type": "string", "title": { "en": "Title", "sv": "Titel" }, "example": "Metropolis" }
+      ]
+    },
+    {
+      "id": "playback_resumed",
+      "title": { "en": "Playback was resumed", "sv": "Uppspelningen återupptogs" },
+      "tokens": [
+        { "name": "title", "type": "string", "title": { "en": "Title", "sv": "Titel" }, "example": "Metropolis" }
+      ]
+    },
+    {
+      "id": "movie_started",
+      "title": { "en": "A movie started", "sv": "En film startade" },
+      "hint": {
+        "en": "Only for movies in the Kodi library, not for episodes.",
+        "sv": "Bara för filmer i Kodis bibliotek, inte för avsnitt."
+      },
+      "tokens": [
+        { "name": "title", "type": "string", "title": { "en": "Title", "sv": "Titel" }, "example": "Metropolis" }
+      ]
+    },
+    {
+      "id": "movie_finished",
+      "title": { "en": "A movie was watched to the end", "sv": "En film är färdigsedd" },
+      "hint": {
+        "en": "When a movie ends, or is stopped during the last tenth, such as in the credits.",
+        "sv": "När en film tar slut, eller stoppas under den sista tiondelen, till exempel under eftertexterna."
+      },
+      "tokens": [
+        { "name": "title", "type": "string", "title": { "en": "Title", "sv": "Titel" }, "example": "Metropolis" }
+      ]
+    },
     { "id": "playback_stopped", "title": { "en": "Playback stopped", "sv": "Uppspelningen stoppades" } }
   ],
   "actions": [
@@ -90,6 +126,60 @@
         { "name": "list", "type": "string", "title": { "en": "Series", "sv": "Serier" }, "example": { "en": "Breaking Bad (2008) | Drama | 3/62 watched", "sv": "Breaking Bad (2008) | Drama | 3/62 sedda" } },
         { "name": "count", "type": "number", "title": { "en": "Number of series", "sv": "Antal serier" }, "example": 1 }
       ]
+    },
+    {
+      "id": "recently_added",
+      "title": { "en": "Get what was added last", "sv": "Hämta det senast tillagda" },
+      "titleFormatted": { "en": "Get the last [[max]] [[kind]] that were added", "sv": "Hämta de [[max]] senast tillagda [[kind]]" },
+      "hint": {
+        "en": "Newest first. The list can be used in Advanced Flow.",
+        "sv": "Det nyaste först. Listan kan användas i Avancerat flöde."
+      },
+      "args": [
+        { "name": "max", "type": "number", "min": 1, "max": 100, "step": 1, "value": 10, "title": { "en": "Number", "sv": "Antal" } },
+        {
+          "name": "kind", "type": "dropdown", "title": { "en": "Kind", "sv": "Typ" },
+          "values": [
+            { "id": "movies", "title": { "en": "movies", "sv": "filmerna" } },
+            { "id": "episodes", "title": { "en": "episodes", "sv": "avsnitten" } }
+          ]
+        }
+      ],
+      "tokens": [
+        { "name": "titles", "type": "string", "title": { "en": "Titles", "sv": "Titlar" }, "example": { "en": "Metropolis (1927)" } }
+      ]
+    },
+    {
+      "id": "mark_movie",
+      "title": { "en": "Mark a movie as watched or unwatched", "sv": "Markera en film som sedd eller osedd" },
+      "titleFormatted": { "en": "Mark [[title]] as [[state]]", "sv": "Markera [[title]] som [[state]]" },
+      "hint": {
+        "en": "Marking a movie as unwatched also clears how many times you have watched it.",
+        "sv": "När en film markeras som osedd nollställs också hur många gånger du har sett den."
+      },
+      "args": [
+        { "name": "title", "type": "text", "title": { "en": "Title", "sv": "Titel" }, "placeholder": { "en": "Title", "sv": "Titel" } },
+        {
+          "name": "state", "type": "dropdown", "title": { "en": "Mark as", "sv": "Markera som" },
+          "values": [
+            { "id": "watched", "title": { "en": "watched", "sv": "sedd" } },
+            { "id": "unwatched", "title": { "en": "unwatched", "sv": "osedd" } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scan_library",
+      "title": { "en": "Update the library", "sv": "Uppdatera biblioteket" },
+      "hint": { "en": "Kodi looks for new movies and episodes in the background.", "sv": "Kodi letar efter nya filmer och avsnitt i bakgrunden." }
+    },
+    {
+      "id": "clean_library",
+      "title": { "en": "Clean the library", "sv": "Rensa biblioteket" },
+      "hint": {
+        "en": "Kodi removes entries whose files are gone. Make sure that the disk or server with your movies is on, or they may be removed too.",
+        "sv": "Kodi tar bort poster vars filer är borta. Se till att disken eller servern med dina filmer är på, annars kan även de tas bort."
+      }
     },
     {
       "id": "favorite_movies",

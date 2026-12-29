@@ -35,6 +35,12 @@ const replies = {
   'VideoLibrary.GetMovies': () => ({ movies }),
   'VideoLibrary.GetTVShows': () => ({ tvshows: shows }),
   'VideoLibrary.GetEpisodes': () => ({ episodes: episodes.slice() }),
+  'VideoLibrary.GetRecentlyAddedEpisodes': ({ limits }) => ({ episodes: [
+    { showtitle: 'Breaking Bad', season: 1, episode: 2, title: 'Two' }, { showtitle: 'Arrow', season: 2, episode: 11, title: 'X' },
+  ].slice(0, limits.end) }),
+  'VideoLibrary.SetMovieDetails': () => 'OK',
+  'VideoLibrary.Scan': () => 'OK',
+  'VideoLibrary.Clean': () => 'OK',
   'Player.Open': () => 'OK',
   'Player.Stop': () => 'OK',
   'Player.Seek': () => 'OK',
@@ -230,7 +236,80 @@ test('reports state and triggers flows on changes only', async () => {
   assert.strictEqual(device.values.volume_set, 0.4);
   playing = false;
   await device.poll();
-  assert.deepStrictEqual(triggers, [['playback_started', { title: 'Alien' }], ['playback_stopped', undefined]]);
+  assert.deepStrictEqual(triggers, [
+    ['playback_started', { title: 'Alien' }], ['movie_started', { title: 'Alien' }], ['playback_stopped', undefined],
+  ]);
+});
+
+test('triggers flows for pauses and for movies that end', async () => {
+  const triggers = [];
+  const device = makeDevice(triggers);
+  await device.onInit();
+  const idle = { active: false, playing: false, title: null, key: null, position: 0, duration: 0, volume: 1 };
+  const movie = { ...idle, active: true, playing: true, title: 'Alien', type: 'movie', key: 'movie:1', position: 10, duration: 100 };
+  const run = async (...states) => {
+    triggers.length = 0;
+    device.last = null;
+    for (const state of states) await device.update(state);
+    return triggers.map(([id]) => id);
+  };
+  assert.deepStrictEqual(await run(movie, { ...movie, playing: false }, { ...movie, playing: false }, movie),
+    ['playback_paused', 'playback_resumed']);
+  assert.deepStrictEqual(await run(movie, idle), ['playback_stopped'], 'stopped early');
+  const end = { ...movie, position: 95 };
+  assert.deepStrictEqual(await run(end, idle), ['movie_finished', 'playback_stopped']);
+  assert.deepStrictEqual(triggers[0][1], { title: 'Alien' });
+  const episode = { ...end, type: 'episode', key: 'episode:1' };
+  assert.deepStrictEqual(await run(episode, idle), ['playback_stopped']);
+  assert.deepStrictEqual(await run(end, episode), ['movie_finished', 'playback_started']);
+
+  await run(end);
+  device.last.at -= 3600 * 1000;
+  await device.update(idle);
+  assert.deepStrictEqual(triggers.map(([id]) => id), ['playback_stopped'], 'Kodi was away');
+
+  const ids = require('../drivers/kodi/driver.flow.compose.json').triggers.map(t => t.id);
+  assert.deepStrictEqual(ids.sort(), [
+    'movie_finished', 'movie_started', 'playback_paused', 'playback_resumed', 'playback_started', 'playback_stopped',
+  ]);
+});
+
+test('lists what was added last', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  movies = [
+    { movieid: 1, title: 'Old', year: 2000, dateadded: '2020-01-01 10:00:00' },
+    { movieid: 2, title: 'New', year: 2001, dateadded: '2026-01-01 10:00:00' },
+    { movieid: 3, title: 'Unknown', year: 2002 },
+    { movieid: 4, title: 'Old', year: 2000, dateadded: '2026-02-01 10:00:00' },
+  ];
+  const recent = (kind, max) => cards.recently_added.run({ device, kind, max });
+  assert.deepStrictEqual(await recent('movies', 2), { titles: 'Old (2000)\nNew (2001)' }, 'a new copy counts');
+  assert.deepStrictEqual(await recent('episodes', 5), { titles: 'Breaking Bad 1x02 Two\nArrow 2x11 X' });
+  assert.strictEqual((await recent('episodes', 1)).titles, 'Breaking Bad 1x02 Two');
+});
+
+test('marks movies, and updates and cleans the library', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const changes = () => calls.filter(c => c.method === 'VideoLibrary.SetMovieDetails').map(c => c.params);
+  const mark = (title, state) => cards.mark_movie.run({ device, title, state });
+  await mark('Alien', 'watched');
+  assert.deepStrictEqual(changes(), [], 'already watched, so the count is kept');
+  await mark('Alien', 'unwatched');
+  assert.deepStrictEqual(changes(), [{ movieid: 1, playcount: 0 }]);
+  await assert.rejects(mark('Dune', 'watched'), /several titles/);
+  movies = [{ movieid: 8, title: 'Heat', year: 1995 }, { movieid: 9, title: 'Heat', year: 1995 }];
+  await mark('Heat', 'watched');
+  assert.deepStrictEqual(changes().slice(1), [{ movieid: 8, playcount: 1 }, { movieid: 9, playcount: 1 }], 'every copy');
+
+  await cards.scan_library.run({ device });
+  await cards.clean_library.run({ device });
+  assert.deepStrictEqual(calls.slice(-2).map(c => [c.method, c.params]), [
+    ['VideoLibrary.Scan', { showdialogs: false }], ['VideoLibrary.Clean', { showdialogs: false }],
+  ]);
 });
 
 test('pairing checks the connection', async () => {

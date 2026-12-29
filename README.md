@@ -13,6 +13,10 @@ Flow actions:
 - **Get a list of movies**: the matches as tags, for Advanced Flow
 - **Get all movies** and **Get all series**: the whole library as a tag, one line per title. Movies have genre, director
   and whether they are watched; series have genre and how many episodes are watched
+- **Get what was added last**: movies or episodes, newest first
+- **Mark a movie as watched or unwatched**, by title
+- **Update the library** and **Clean the library**. Cleaning removes entries whose files are gone, so the disk or server
+  with your movies has to be on
 - **Get my favorite movies**: the 20 movies you have watched the most, with and without how many times, as tags or in
   Homey's timeline
 - **Suggest an unwatched movie**: by genre and lowest rating on Rotten Tomatoes, IMDb, Metacritic, TMDB or the average.
@@ -29,7 +33,8 @@ Flow actions:
 - **Stop playback**
 - **Show a notification**
 
-Flow triggers: a title started playing, and playback stopped.
+Flow triggers: a title started playing, playback was paused, resumed or stopped, a movie started, and a movie was watched
+to the end. The app asks Kodi every 5 seconds, so a flow can start a few seconds late.
 
 If a movie is in the library more than once, the copy with the highest resolution is played. Copies whose files are gone
 are skipped.

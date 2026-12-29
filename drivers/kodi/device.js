@@ -12,6 +12,8 @@ const MAX_RESULTS = 50;
 const FAVORITES = 20;
 // A flow card has to finish within 10 seconds.
 const LOOKUP_TIME = 5000;
+// A movie that stops after this much of it was watched to the end; the rest is credits.
+const FINISHED = 0.9;
 const LOOKUPS_AT_ONCE = 5;
 const MAX_LOOKUPS = 50;
 
@@ -20,7 +22,7 @@ const shuffle = list => list.map(item => [Math.random(), item]).sort((a, b) => a
 module.exports = class KodiDevice extends Homey.Device {
 
   async onInit() {
-    this.lastKey = undefined;
+    this.last = null;
     this.suggested = new Set();
     this.connect(this.getSettings());
 
@@ -155,6 +157,30 @@ module.exports = class KodiDevice extends Homey.Device {
     return this.listAll('shows', s => [
       (s.genre || []).join(', '), `${s.watchedepisodes || 0}/${s.episode || 0} ${this.homey.__('watched_episodes')}`,
     ]);
+  }
+
+  /** What was added last, newest first. */
+  async recentlyAdded(kind, max) {
+    const limit = Number(max) || 10;
+    if (kind === 'episodes') {
+      const episodes = await this.kodi.getRecentEpisodes(limit);
+      return {
+        titles: episodes.map(e => `${e.showtitle} ${e.season}x${String(e.episode).padStart(2, '0')} ${e.title}`).join('\n'),
+      };
+    }
+    delete this.cache.movies;
+    const movies = (await this.itemsOrFail('movies')).slice()
+      .sort((a, b) => String(b.dateadded || '').localeCompare(String(a.dateadded || '')));
+    return { titles: movies.slice(0, limit).map(displayName).join('\n') };
+  }
+
+  /** Marks every copy of a movie. The number of viewings is kept if it is already watched. */
+  async markMovie(title, watched) {
+    delete this.cache.movies;
+    const movie = await this.find('movies', title);
+    if (Boolean(movie.playcount) === watched) return;
+    await this.kodi.setPlaycount(movie.copies, watched ? 1 : 0);
+    delete this.cache.movies;
   }
 
   /** The most watched movies, and how many times each has been watched. */
@@ -362,12 +388,26 @@ module.exports = class KodiDevice extends Homey.Device {
     await this.setCapabilityValue('speaker_duration', state.duration);
     await this.setCapabilityValue('speaker_position', state.position);
 
-    const previous = this.lastKey;
-    this.lastKey = state.key;
+    const previous = this.last;
+    this.last = { ...state, at: Date.now() };
     // On the first poll after a start, whatever is playing is not news.
-    if (previous === undefined || previous === state.key) return;
+    if (previous) await this.triggerChanges(previous, state);
+  }
+
+  async triggerChanges(previous, state) {
+    const trigger = (id, { title }) => this.homey.flow.getDeviceTriggerCard(id).trigger(this, { title: title || '' });
+    if (previous.key === state.key) {
+      if (!state.active || previous.playing === state.playing) return;
+      await trigger(state.playing ? 'playback_resumed' : 'playback_paused', state);
+      return;
+    }
+    // If Kodi was away in between, nobody knows how the movie ended.
+    const recent = Date.now() - previous.at < 6 * POLL_INTERVAL;
+    if (previous.type === 'movie' && recent && previous.duration
+      && previous.position >= FINISHED * previous.duration) await trigger('movie_finished', previous);
     if (state.active) {
-      await this.homey.flow.getDeviceTriggerCard('playback_started').trigger(this, { title: state.title || '' });
+      await trigger('playback_started', state);
+      if (state.type === 'movie') await trigger('movie_started', state);
     } else {
       await this.homey.flow.getDeviceTriggerCard('playback_stopped').trigger(this);
     }
