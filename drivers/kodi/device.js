@@ -408,6 +408,7 @@ module.exports = class KodiDevice extends Homey.Device {
     if (state.active) {
       await trigger('playback_started', state);
       if (state.type === 'movie') await trigger('movie_started', state);
+      if (state.type === 'episode') await trigger('episode_started', state);
     } else {
       await this.homey.flow.getDeviceTriggerCard('playback_stopped').trigger(this);
     }

@@ -27,3 +27,14 @@ The app SHALL start flows when a movie in the library starts and when one has be
 #### Scenario: Kodi was away
 - **WHEN** Kodi is turned off near the end of a movie and turned on the next day
 - **THEN** the movie is not reported as watched to the end
+
+### Requirement: Trigger on episodes
+The app SHALL start flows when an episode in the library starts, with the title. Movies SHALL NOT start them.
+
+#### Scenario: Next episode
+- **WHEN** an episode ends and the next one starts by itself
+- **THEN** the trigger runs for the new episode
+
+#### Scenario: Movie
+- **WHEN** a movie starts
+- **THEN** the trigger for episodes does not run

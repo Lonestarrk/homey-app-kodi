@@ -261,7 +261,12 @@ test('triggers flows for pauses and for movies that end', async () => {
   assert.deepStrictEqual(triggers[0][1], { title: 'Alien' });
   const episode = { ...end, type: 'episode', key: 'episode:1' };
   assert.deepStrictEqual(await run(episode, idle), ['playback_stopped']);
-  assert.deepStrictEqual(await run(end, episode), ['movie_finished', 'playback_started']);
+  assert.deepStrictEqual(await run(end, episode), ['movie_finished', 'playback_started', 'episode_started']);
+  assert.deepStrictEqual(triggers[2][1], { title: 'Alien' });
+  const next = { ...episode, key: 'episode:2' };
+  assert.deepStrictEqual(await run(idle, episode, next),
+    ['playback_started', 'episode_started', 'playback_started', 'episode_started']);
+  assert.deepStrictEqual(await run(idle, movie), ['playback_started', 'movie_started']);
 
   await run(end);
   device.last.at -= 3600 * 1000;
@@ -270,7 +275,7 @@ test('triggers flows for pauses and for movies that end', async () => {
 
   const ids = require('../drivers/kodi/driver.flow.compose.json').triggers.map(t => t.id);
   assert.deepStrictEqual(ids.sort(), [
-    'movie_finished', 'movie_started', 'playback_paused', 'playback_resumed', 'playback_started', 'playback_stopped',
+    'episode_started', 'movie_finished', 'movie_started', 'playback_paused', 'playback_resumed', 'playback_started', 'playback_stopped',
   ]);
 });
 

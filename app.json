@@ -136,6 +136,35 @@
         ]
       },
       {
+        "id": "episode_started",
+        "title": {
+          "en": "An episode started",
+          "sv": "Ett avsnitt startade"
+        },
+        "hint": {
+          "en": "Only for episodes in the Kodi library, not for movies. Also runs when the next episode starts by itself.",
+          "sv": "Bara för avsnitt i Kodis bibliotek, inte för filmer. Körs också när nästa avsnitt startar av sig självt."
+        },
+        "tokens": [
+          {
+            "name": "title",
+            "type": "string",
+            "title": {
+              "en": "Title",
+              "sv": "Titel"
+            },
+            "example": "Metropolis"
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
         "id": "movie_finished",
         "title": {
           "en": "A movie was watched to the end",
