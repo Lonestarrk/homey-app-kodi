@@ -12,6 +12,8 @@
   "times": "gånger",
   "no_shows": "Det finns inga serier i Kodis bibliotek",
   "favorites": "Dina mest sedda filmer",
+  "is_playing": "Något spelas i Kodi, så sidan öppnades inte",
+  "page_not_opened": "Kodi öppnade inte sidan. Är en dialogruta öppen på tv:n?",
   "suggestion": "Filmtips",
   "pair": {
     "title": "Anslut till Kodi",

@@ -172,6 +172,14 @@ module.exports = class KodiDevice extends Homey.Device {
     return { titles: top.map(displayName).join('\n'), movies: lines.join('\n') };
   }
 
+  /** Opens the page of a movie on the TV, but not on top of something that is playing. */
+  async showMovieByTitle(title) {
+    const { movieid } = await this.find('movies', title);
+    if (await this.kodi.getActivePlayer()) throw new Error(this.homey.__('is_playing'));
+    const opened = await this.kodi.openInfoPage(await this.bestCopy(movieid));
+    if (!opened) throw new Error(this.homey.__('page_not_opened'));
+  }
+
   // --- Suggestions ---
 
   scores(movie) {

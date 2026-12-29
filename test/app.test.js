@@ -275,6 +275,29 @@ test('finds titles that are slightly wrong, but does not guess', () => {
   assert.strictEqual(findOne(library, 'Dune (2021)').movieid, 5);
 });
 
+test('opens the information page of a movie', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const show = title => cards.show_movie_by_title.run({ device, title });
+  await show('Amelie');
+  assert.match(page, /titles\/3\?showinfo=true/);
+  await show('Aliens');
+  assert.match(page, /titles\/2\?/, 'replaces the open page');
+  await assert.rejects(show('Dune'), /several titles/);
+  await assert.rejects(show('Heat'), /not in the Kodi library/);
+  assert.match(page, /titles\/2\?/);
+
+  page = null;
+  playing = true;
+  await assert.rejects(show('Alien'), /is_playing/);
+  assert.strictEqual(page, null);
+  playing = false;
+  pageWorks = false;
+  await assert.rejects(show('Alien'), /page_not_opened/);
+  assert.deepStrictEqual(opened(), [], 'nothing is played');
+});
+
 test('lists movies', async () => {
   const { cards } = await makeCards();
   const device = makeDevice();

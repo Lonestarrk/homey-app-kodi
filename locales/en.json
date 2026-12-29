@@ -12,6 +12,8 @@
   "times": "times",
   "no_shows": "The Kodi library has no series",
   "favorites": "Your most watched movies",
+  "is_playing": "Something is playing in Kodi, so the page was not opened",
+  "page_not_opened": "Kodi did not open the page. Is a dialog open on the TV?",
   "suggestion": "Movie tip",
   "pair": {
     "title": "Connect to Kodi",

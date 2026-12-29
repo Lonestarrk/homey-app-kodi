@@ -38,6 +38,18 @@
       ]
     },
     {
+      "id": "show_movie_by_title",
+      "title": { "en": "Show a movie's information page", "sv": "Visa en films informationssida" },
+      "titleFormatted": { "en": "Show the information page of [[title]]", "sv": "Visa informationssidan för [[title]]" },
+      "hint": {
+        "en": "Opens the movie's page in Kodi on the TV. Small mistakes in the title are fine. Does not work while something is playing.",
+        "sv": "Öppnar filmens sida i Kodi på tv:n. Det gör inget om titeln blir lite fel. Fungerar inte medan något spelas."
+      },
+      "args": [
+        { "name": "title", "type": "text", "title": { "en": "Title", "sv": "Titel" }, "placeholder": { "en": "Title", "sv": "Titel" } }
+      ]
+    },
+    {
       "id": "find_movies",
       "title": { "en": "Get a list of movies", "sv": "Hämta en lista på filmer" },
       "titleFormatted": { "en": "Get at most [[max]] movies matching [[query]]", "sv": "Hämta högst [[max]] filmer som matchar [[query]]" },
