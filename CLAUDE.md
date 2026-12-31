@@ -65,10 +65,9 @@ When it fails:
 | `kodi_not_started` | Kodi did not come to the front | Read what Android answered, in parentheses, and check that Kodi is installed |
 | `no_device` | The chosen Kodi device was removed | Look up the argument again |
 
-Status 2026-12-31: connecting and approving works on the owner's Nvidia Shield. A first version said that Kodi started when it did
-not, so the card now checks the screen; that version is not tried there yet. If no question shows on the TV, turn Network debugging
-off and on. Network debugging gives approved
-devices full control of the Android device, so never ask a person to approve a question that this card did not cause.
+Status 2026-12-31: works on the owner's Nvidia Shield, from another app and from standby. From standby, a flow that turned on
+the Shield, waited 5 seconds and ran this card had Kodi answering within 20 seconds. Android's own screensaver and Kodi's are
+not tried. If no question shows on the TV, turn Network debugging off and on. Network debugging gives approved devices full control of the Android device, so never ask a person to approve a question that this card did not cause.
 
 ## Learned from a real Kodi
 
