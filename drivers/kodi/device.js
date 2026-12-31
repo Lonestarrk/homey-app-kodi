@@ -6,6 +6,7 @@ const adb = require('../../lib/AdbClient');
 const { START_KODI } = require('../../lib/startKodi');
 const { normalize, search, findOne, hasGenre, displayName, nextEpisode } = require('../../lib/search');
 const { mergeCopies } = require('../../lib/copies');
+const { browse, resolve, withoutLogin } = require('../../lib/folders');
 const { mergeBackup, toRestore, replaceCount } = require('../../lib/watchcounts');
 const { code, parseEpisodes } = require('../../lib/playlists');
 const { fromKodi, scoreFor, OmdbClient } = require('../../lib/ratings');
@@ -243,6 +244,40 @@ module.exports = class KodiDevice extends Homey.Device {
       delete this.cache.movies;
     }
     return { restored, left: lost.length - restored };
+  }
+
+  // --- Updating the library ---
+
+  /** Kodi stops an update that is running if it is asked for another. */
+  async failIfScanning() {
+    if (await this.kodi.isScanning()) throw new Error(this.homey.__('is_scanning'));
+  }
+
+  async scanLibrary() {
+    await this.failIfScanning();
+    await this.kodi.scanLibrary();
+  }
+
+  async searchFolders(query) {
+    const found = await browse(directory => this.kodi.getFolders(directory), query);
+    return found.slice(0, MAX_RESULTS).map(({ trail, file }) => ({
+      id: trail.join('/'), name: trail.join('/'), description: withoutLogin(file), trail,
+    }));
+  }
+
+  /** Looks for new files in one folder. Only a scan on the screen includes folders that are excluded from updates. */
+  async scanFolder({ trail }, onScreen) {
+    if (onScreen && await this.kodi.getActivePlayer()) throw new Error(this.homey.__('is_playing_scan'));
+    await this.failIfScanning();
+    const directory = await resolve(path => this.kodi.getFolders(path), trail);
+    if (!directory) throw new Error(this.homey.__('folder_not_found'));
+    // Kodi says nothing about a folder it cannot reach, for example because the server is off.
+    await this.kodi.getFolders(directory).catch(err => {
+      this.log(err.message);
+      throw new Error(this.homey.__('folder_not_found'));
+    });
+    if (!onScreen) await this.kodi.scanLibrary(directory);
+    else if (!await this.kodi.scanOnScreen(directory)) throw new Error(this.homey.__('folder_not_shown'));
   }
 
   /** The most watched movies, and how many times each has been watched. */

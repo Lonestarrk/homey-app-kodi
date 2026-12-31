@@ -35,7 +35,7 @@ const episodes = [
   { episodeid: 10, title: 'Special', season: 0, episode: 1, playcount: 0 },
 ];
 
-let server; let settings; let calls; let playing; let page; let pageWorks; let shows; let gone; let emptyDetails; let subs;
+let server; let settings; let calls; let playing; let page; let pageWorks; let shows; let gone; let emptyDetails; let subs; let nas;
 const replies = {
   'JSONRPC.Ping': () => 'pong',
   'VideoLibrary.GetMovies': () => ({ movies }),
@@ -53,14 +53,18 @@ const replies = {
   'Player.Stop': () => 'OK',
   'Player.Seek': () => 'OK',
   'Player.SetSubtitle': () => 'OK',
-  'Input.ExecuteAction': () => 'OK',
+  'Input.ExecuteAction': ({ action }) => {
+    if (action === 'parentdir') nas.selected = nas.wrong || nas.shown;
+    return 'OK';
+  },
   'Input.Back': () => {
     if (subs.open) subs.open = false;
     else page = null;
     return 'OK';
   },
-  'GUI.GetProperties': () => ({ currentwindow: { id: (subs.open && 10153) || (page ? 12003 : 10000) } }),
+  'GUI.GetProperties': () => ({ currentwindow: { id: (subs.open && 10153) || (page ? 12003 : nas.shown ? 10025 : 10000) } }),
   'GUI.ActivateWindow': ({ window, parameters }) => {
+    if (parameters && parameters[0].startsWith('smb:')) { [nas.shown] = parameters; return 'OK'; }
     if (window === 'subtitlesearch') { Object.assign(subs, { open: true, row: 0, polls: 0 }); return 'OK'; }
     if (pageWorks && !page) page = parameters[0];
     return 'OK';
@@ -80,7 +84,18 @@ const replies = {
   'Addons.GetAddons': () => (subs.service ? { addons: [{ addonid: 'service.subtitles.x' }] } : {}),
   'Settings.GetSettingValue': () => ({ value: subs.languages }),
   'Settings.SetSettingValue': ({ value }) => { subs.languages = value; return true; },
+  'Files.GetSources': () => ({ sources: [
+    { label: 'Movies', file: 'smb://nas/movies/' }, { label: 'TV/Kids', file: 'smb://nas/kids/' }, { label: 'Add-ons', file: 'addons://sources/video/' },
+  ] }),
+  'Files.GetDirectory': ({ directory }) => {
+    if (!nas.folders[directory]) throw new Error('Invalid params.');
+    return { files: [...nas.folders[directory].map(label => ({ label, file: `${directory}${label}/`, filetype: 'directory' })),
+      { label: 'a.mkv', file: `${directory}a.mkv`, filetype: 'file' }] };
+  },
+  'Input.Home': () => { nas.shown = null; return 'OK'; },
   'XBMC.GetInfoLabels': ({ labels }) => {
+    if (labels[0] === 'Container.FolderPath') return { [labels[0]]: nas.shown };
+    if (labels[0] === 'ListItem.FolderPath') return { [labels[0]]: nas.selected };
     subs.polls += 1;
     const searching = subs.polls < 2;
     return Object.fromEntries(labels.map(label => {
@@ -94,7 +109,7 @@ const replies = {
       }[label]];
     }));
   },
-  'XBMC.GetInfoBooleans': ({ booleans }) => ({ [booleans[0]]: subs.failed }),
+  'XBMC.GetInfoBooleans': ({ booleans }) => ({ [booleans[0]]: booleans[0].startsWith('Library.') ? nas.scanning : subs.failed }),
   'Input.Down': () => { subs.row += 1; return 'OK'; },
   'Input.Select': () => {
     subs.searchedIn = subs.languages;
@@ -131,6 +146,7 @@ before(async () => {
 });
 after(() => server.close());
 beforeEach(() => { calls = []; playing = false; movies = library; page = null; pageWorks = true; gone = []; emptyDetails = false;
+  nas = { scanning: false, shown: null, selected: '', wrong: null, folders: { 'smb://nas/movies/': ['4K', 'Old'], 'smb://nas/movies/4K/': ['New'], 'smb://nas/movies/4K/New/': [] } };
   subs = { service: true, works: true, languages: ['English'], results: [['Swedish', 'A'], ['Swedish', 'A'], ['English', 'B'], ['Swedish', 'C']], loaded: [], picked: [] };
   shows = [{ tvshowid: 7, title: 'Breaking Bad', episode: 3, watchedepisodes: 1 }];
 });
@@ -378,6 +394,56 @@ test('marks movies, and updates and cleans the library', async () => {
   assert.deepStrictEqual(calls.slice(-2).map(c => [c.method, c.params]), [
     ['VideoLibrary.Scan', { showdialogs: false }], ['VideoLibrary.Clean', { showdialogs: false }],
   ]);
+});
+
+test('browses to a folder and updates only that one', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const find = query => cards.scan_folder.complete.folder(query, { device });
+  const names = async query => (await find(query)).map(f => f.name);
+  assert.deepStrictEqual(await names(''), ['Movies', 'TV/Kids']);
+  assert.deepStrictEqual(await names('kid'), ['TV/Kids']);
+  assert.deepStrictEqual(await names('movies/'), ['Movies', 'Movies/4K', 'Movies/Old']);
+  assert.deepStrictEqual(await names('movies/4k/n'), ['Movies/4K/New']);
+  await assert.rejects(names('tv/kids/'), /Invalid params/, 'the server is off');
+
+  const [folder] = await find('Movies/4');
+  assert.strictEqual(folder.description, 'smb://nas/movies/4K/');
+  const scans = () => calls.filter(c => c.method === 'VideoLibrary.Scan' || (c.params || {}).action === 'scanitem').map(c => c.params);
+  const scan = (how, f = folder) => cards.scan_folder.run({ device, folder: f, how });
+  await scan('background');
+  assert.deepStrictEqual(scans(), [{ directory: 'smb://nas/movies/4K/', showdialogs: false }]);
+
+  calls = [];
+  await assert.rejects(scan('background', { trail: ['Movies', 'Gone'] }), /folder_not_found/);
+  await assert.rejects(scan('background', { trail: ['TV/Kids'] }), /folder_not_found/);
+  nas.scanning = true;
+  await assert.rejects(scan('background'), /is_scanning/);
+  await assert.rejects(cards.scan_library.run({ device }), /is_scanning/);
+  assert.deepStrictEqual(scans(), []);
+});
+
+test('updates an excluded folder on the screen, but only if it is the one selected', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const scan = () => cards.scan_folder.run({ device, folder: { trail: ['Movies', '4K'] }, how: 'screen' });
+  const actions = () => calls.filter(c => c.method === 'Input.ExecuteAction').map(c => c.params.action);
+  await scan();
+  assert.deepStrictEqual(actions(), ['parentdir', 'scanitem']);
+  assert.strictEqual(calls[calls.length - 1].method, 'Input.Home');
+  assert.ok(!calls.some(c => c.method === 'VideoLibrary.Scan'));
+
+  calls = [];
+  nas.wrong = 'smb://nas/movies/Old/';
+  await assert.rejects(scan(), /folder_not_shown/);
+  assert.deepStrictEqual(actions(), ['parentdir']);
+
+  calls = [];
+  playing = true;
+  await assert.rejects(scan(), /is_playing_scan/);
+  assert.deepStrictEqual(actions(), []);
 });
 
 test('pairing checks the connection', async () => {

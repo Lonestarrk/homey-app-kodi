@@ -22,6 +22,7 @@ Flow actions:
 - **Back up the watch counts** and **Restore the watch counts**. Kodi forgets them when movies are moved and scanned again
 - **Update the library** and **Clean the library**. Cleaning removes entries whose files are gone, so the disk or server
   with your movies has to be on
+- **Update one folder**: pick a source or a folder in it. Can also update a folder that is excluded from library updates
 - **Get my favorite movies**: the 20 movies you have watched the most, with and without how many times, as tags or in
   Homey's timeline
 - **Suggest an unwatched movie**: by genre and lowest rating on Rotten Tomatoes, IMDb, Metacritic, TMDB or the average.

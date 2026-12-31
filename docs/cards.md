@@ -114,4 +114,18 @@ app is changed in the backup too. If you lower one in Kodi, the old count comes 
 | Card | What it does |
 | --- | --- |
 | Update the library | Kodi looks for new movies and episodes in the background |
+| Update one folder in the library | Looks for new files in one folder or share only. See below |
 | Clean the library | Removes entries whose files are gone. **The disk or server with your movies has to be on**, or those movies may be removed from the library too |
+
+### Update one folder
+
+Click the folder field to see your video sources in Kodi. Type the name of one and a slash, such as `Movies/`, to see the
+folders in it, and go on like that: `Movies/4K/`. The address is shown below each folder.
+
+- **In the background**: nothing is seen on the TV. Kodi skips folders that are excluded from library updates.
+- **On the TV, also if excluded**: updates the folder even if you have excluded it. Kodi can only do that from the
+  screen, so the app opens the folder list for a few seconds and then goes to Kodi's home screen. Not while something is
+  playing.
+
+The folder needs a content type in Kodi, such as movies or series, or Kodi finds nothing. Kodi does one update at a time:
+if one is running, the card fails and the running one goes on.

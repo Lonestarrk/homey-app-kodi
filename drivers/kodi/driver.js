@@ -39,7 +39,10 @@ module.exports = class KodiDriver extends Homey.Driver {
     flow.getActionCard('set_watch_count').registerRunListener(args => args.device.setWatchCount(args.title, args.count));
     flow.getActionCard('back_up_watch_counts').registerRunListener(({ device }) => device.backUpWatchCounts());
     flow.getActionCard('restore_watch_counts').registerRunListener(({ device }) => device.restoreWatchCounts());
-    flow.getActionCard('scan_library').registerRunListener(({ device }) => device.kodi.scanLibrary());
+    flow.getActionCard('scan_library').registerRunListener(({ device }) => device.scanLibrary());
+    const scanFolder = flow.getActionCard('scan_folder');
+    scanFolder.registerArgumentAutocompleteListener('folder', (query, args) => args.device.searchFolders(query));
+    scanFolder.registerRunListener(args => args.device.scanFolder(args.folder, args.how === 'screen'));
     flow.getActionCard('clean_library').registerRunListener(({ device }) => device.kodi.cleanLibrary());
     flow.getActionCard('favorite_movies').registerRunListener(args => args.device.favoriteMovies(args.show));
     flow.getActionCard('suggest_movie').registerRunListener(args => args.device.suggestMovie(args));

@@ -115,4 +115,17 @@ kort i appen ändras det i kopian också. Sänker du det i Kodi kommer det gamla
 | Kort | Vad det gör |
 | --- | --- |
 | Uppdatera biblioteket | Kodi letar efter nya filmer och avsnitt i bakgrunden |
+| Uppdatera en mapp i biblioteket | Letar efter nya filer i bara en mapp eller share. Se nedan |
 | Rensa biblioteket | Tar bort poster vars filer är borta. **Disken eller servern med filmerna måste vara på**, annars kan även de filmerna tas bort ur biblioteket |
+
+### Uppdatera en mapp
+
+Klicka i mappfältet för att se dina videokällor i Kodi. Skriv namnet på en och ett snedstreck, till exempel `Filmer/`,
+för att se mapparna i den, och fortsätt så: `Filmer/4K/`. Adressen står under varje mapp.
+
+- **I bakgrunden**: inget syns på tv:n. Kodi hoppar över mappar som är undantagna från biblioteksuppdateringar.
+- **Via tv:n, även om den är undantagen**: uppdaterar mappen även om du har undantagit den. Kodi kan bara göra det från
+  skärmen, så appen öppnar mapplistan några sekunder och går sedan till Kodis startsida. Det går inte medan något spelas.
+
+Mappen behöver en innehållstyp i Kodi, till exempel filmer eller serier, annars hittar Kodi inget. Kodi gör en
+uppdatering i taget: pågår en redan ger kortet ett fel, och den som pågår fortsätter.

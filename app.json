@@ -668,6 +668,64 @@
         ]
       },
       {
+        "id": "scan_folder",
+        "title": {
+          "en": "Update one folder in the library",
+          "sv": "Uppdatera en mapp i biblioteket"
+        },
+        "titleFormatted": {
+          "en": "Update the folder [[folder]] [[how]]",
+          "sv": "Uppdatera mappen [[folder]] [[how]]"
+        },
+        "hint": {
+          "en": "Pick a source, or type its name and / to see the folders in it. Kodi skips excluded folders in the background, so choose on the TV for them: that uses the screen for a few seconds, and not while something is playing. The folder needs a content type in Kodi, such as movies.",
+          "sv": "Välj en källa, eller skriv dess namn och / för att se mapparna i den. Undantagna mappar hoppar Kodi över i bakgrunden, så välj via tv:n för dem: det tar över skärmen några sekunder och går inte medan något spelas. Mappen behöver en innehållstyp i Kodi, till exempel filmer."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          },
+          {
+            "name": "folder",
+            "type": "autocomplete",
+            "title": {
+              "en": "Folder",
+              "sv": "Mapp"
+            },
+            "placeholder": {
+              "en": "Movies/4K",
+              "sv": "Filmer/4K"
+            }
+          },
+          {
+            "name": "how",
+            "type": "dropdown",
+            "title": {
+              "en": "How",
+              "sv": "Hur"
+            },
+            "values": [
+              {
+                "id": "background",
+                "title": {
+                  "en": "in the background",
+                  "sv": "i bakgrunden"
+                }
+              },
+              {
+                "id": "screen",
+                "title": {
+                  "en": "on the TV, also if excluded",
+                  "sv": "via tv:n, även om den är undantagen"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
         "id": "clean_library",
         "title": {
           "en": "Clean the library",
