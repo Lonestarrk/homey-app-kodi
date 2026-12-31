@@ -37,6 +37,36 @@ openspec validate --all --strict
 - `drivers/kodi/driver.flow.compose.json` the cards; `docs/cards.md` and
   `docs/kort.md` explain them to the user, and are updated with them; `locales/` other texts; `openspec/specs` what the app shall do.
 
+## Starting Kodi: what an integration has to know
+
+For anyone, person or AI, who calls the card `homey:app:com.lonestarrk.kodi:start_kodi` ("Start Kodi on Android TV").
+
+Before it can work:
+1. Kodi runs on an Android device (package `org.xbmc.kodi`), and the Kodi device in Homey has that device's IP address.
+2. **Network debugging** is on under Developer options there. USB debugging alone is not enough. The app uses port 5555
+   and the classic ADB protocol, not Wireless debugging with a pairing code.
+3. The Android device is reachable: awake, or in a standby that keeps the network up. It cannot be started from power off.
+4. A person has approved the Homey on the TV, with "Always allow". This is asked the first time, and again if the app is
+   reinstalled from scratch, since the key is in the app's settings. Nobody but the person at the TV can answer it.
+
+Calling it:
+- The argument `kodi` is an autocomplete value. Look it up and pass the whole object.
+- It is an app card, because Homey refuses every card of the Kodi device while Kodi is closed ("not available").
+- It answers within 10 seconds, when Android has accepted the start. Kodi needs longer: wait about 15 seconds, or until the
+  Kodi device is available, before a card that plays something. Then playback cards can be used as usual.
+- It is safe to call at any time: an open Kodi is not restarted, and playback is not touched.
+
+When it fails:
+| Error (key in `locales/`) | Meaning | What to do |
+| --- | --- | --- |
+| `adb_approve` | The TV is waiting for an answer | Ask the person to approve, then run the card again |
+| `adb_unreachable` | No answer on port 5555 | Check the power, the IP address and Network debugging |
+| `kodi_not_started` | Android refused | Check that Kodi is installed there |
+| `no_device` | The chosen Kodi device was removed | Look up the argument again |
+
+Status 2026-12-31: tested against a fake Android only, not yet on the owner's Nvidia Shield. Network debugging gives approved
+devices full control of the Android device, so never ask a person to approve a question that this card did not cause.
+
 ## Learned from a real Kodi
 
 - `GUI.ActivateWindow` with `videodb://movies/titles/<id>?showinfo=true` opens a movie's page. Kodi does not document it.

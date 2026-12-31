@@ -64,8 +64,8 @@
           "sv": "Starta [[kodi]] på Android TV"
         },
         "hint": {
-          "en": "Also works when Kodi is closed. Wakes the screen, ends the screensaver and leaves Kodi alone if it is already open. Needs network debugging on the Android device, and you approve Homey on the TV the first time.",
-          "sv": "Fungerar även när Kodi är stängt. Väcker skärmen, stänger skärmsläckaren och låter Kodi vara om det redan är öppet. Kräver nätverksfelsökning på Android-enheten, och första gången godkänner du Homey på tv:n."
+          "en": "Works when Kodi is closed. Wakes the screen, ends the screensaver and leaves an open Kodi alone. Requires: Kodi runs on Android TV, that device is awake or in standby and on the same network, and Network debugging is on under Developer options. The first time, choose Always allow on the TV within a minute, then run the card again if it failed. The card is done before Kodi is: wait about 15 seconds before a card that plays something.",
+          "sv": "Fungerar när Kodi är stängt. Väcker skärmen, stänger skärmsläckaren och låter ett öppet Kodi vara. Kräver att Kodi körs på Android TV, att enheten är på eller i viloläge i samma nätverk och att Nätverksfelsökning är på under Utvecklaralternativ. Första gången väljer du Tillåt alltid på tv:n inom en minut. Gav kortet ett fel kör du det igen. Kortet är klart före Kodi: vänta omkring 15 sekunder före ett kort som spelar något."
         },
         "args": [
           {
