@@ -32,7 +32,8 @@ openspec validate --all --strict
 - `lib/copies.js` merges copies of a movie when the list is read; `KodiClient.bestCopy` picks the one to play.
 - `lib/playlists.js` reads episode lists such as "1x10, 1x13-16, s2"; the playlists are in the device's store.
 - `lib/watchcounts.js` the backup of how many times movies have been watched, also in the device's store.
-- `lib/AdbClient.js` runs a command on Android TV with network debugging; `.homeycompose/flow` has the card that uses it.
+- `lib/AdbClient.js` runs a command on Android TV with network debugging; `lib/startKodi.js` is that command;
+  `.homeycompose/flow` has the card that uses it.
 - `drivers/kodi/driver.js` connects the flow cards and pairing; `device.js` does the work and polls Kodi every 5 seconds.
 - `drivers/kodi/driver.flow.compose.json` the cards; `docs/cards.md` and
   `docs/kort.md` explain them to the user, and are updated with them; `locales/` other texts; `openspec/specs` what the app shall do.
@@ -61,10 +62,12 @@ When it fails:
 | --- | --- | --- |
 | `adb_approve` | The TV is waiting for an answer | Ask the person to approve, then run the card again |
 | `adb_unreachable` | No answer on port 5555 | Check the power, the IP address and Network debugging |
-| `kodi_not_started` | Android refused | Check that Kodi is installed there |
+| `kodi_not_started` | Kodi did not come to the front | Read what Android answered, in parentheses, and check that Kodi is installed |
 | `no_device` | The chosen Kodi device was removed | Look up the argument again |
 
-Status 2026-12-31: tested against a fake Android only, not yet on the owner's Nvidia Shield. Network debugging gives approved
+Status 2026-12-31: connecting and approving works on the owner's Nvidia Shield. A first version said that Kodi started when it did
+not, so the card now checks the screen; that version is not tried there yet. If no question shows on the TV, turn Network debugging
+off and on. Network debugging gives approved
 devices full control of the Android device, so never ask a person to approve a question that this card did not cause.
 
 ## Learned from a real Kodi

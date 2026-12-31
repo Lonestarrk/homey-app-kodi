@@ -3,6 +3,7 @@
 const Homey = require('homey');
 const KodiClient = require('../../lib/KodiClient');
 const adb = require('../../lib/AdbClient');
+const { START_KODI } = require('../../lib/startKodi');
 const { normalize, search, findOne, hasGenre, displayName, nextEpisode } = require('../../lib/search');
 const { mergeCopies } = require('../../lib/copies');
 const { mergeBackup, toRestore, replaceCount } = require('../../lib/watchcounts');
@@ -24,11 +25,6 @@ const MAX_LOOKUPS = 50;
 
 // How long the card waits for Android. Approving Homey on the TV may take longer, and then goes on in the background.
 const START_TIME = 8500;
-// Wakes the screen and ends Android's screensaver, which is all the wakeup key does. Kodi is only started if it is not in
-// front, so that nothing is pressed or interrupted in it.
-const START_KODI = 'input keyevent KEYCODE_WAKEUP; sleep 1; '
-  + 'if dumpsys window | grep mCurrentFocus | grep -q org.xbmc.kodi/; then echo open; '
-  + 'else am start -n org.xbmc.kodi/.Splash 2>&1; fi';
 
 const shuffle = list => list.map(item => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
@@ -402,12 +398,14 @@ module.exports = class KodiDevice extends Homey.Device {
     } finally {
       this.waitingForApproval = false;
     }
-    if (/^Error/m.test(output)) {
+    const lines = output.split('\n').map(line => line.trim()).filter(Boolean);
+    const result = lines.pop();
+    if (result !== 'KODI_OPEN' && result !== 'KODI_STARTED') {
       this.log(output);
-      throw new Error(this.homey.__('kodi_not_started'));
+      throw new Error(`${this.homey.__('kodi_not_started')} (${lines.join(' / ').slice(-600) || result || '-'})`);
     }
     // Ends Kodi's own screensaver, and does nothing if there is none.
-    if (output.trim() === 'open') await this.kodi.call('Input.ExecuteAction', { action: 'noop' }).catch(() => {});
+    if (result === 'KODI_OPEN') await this.kodi.call('Input.ExecuteAction', { action: 'noop' }).catch(() => {});
     this.schedulePoll(1000);
   }
 

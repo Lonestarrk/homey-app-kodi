@@ -2,6 +2,7 @@
 
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
+const { execFileSync } = require('child_process');
 const crypto = require('crypto');
 const http = require('http');
 const net = require('net');
@@ -13,6 +14,7 @@ const load = Module._load;
 Module._load = (name, ...rest) => (name === 'homey' ? { App: Base, Driver: Base, Device: Base } : load(name, ...rest));
 const KodiClient = require('../lib/KodiClient');
 const adb = require('../lib/AdbClient');
+const { START_KODI } = require('../lib/startKodi');
 const { nextEpisode, findOne, search } = require('../lib/search');
 const { parseEpisodes } = require('../lib/playlists');
 const { fromKodi, scoreFor, parseOmdb, OmdbClient } = require('../lib/ratings');
@@ -885,7 +887,7 @@ test('a new playlist starts after the last watched episode in it', async () => {
 });
 
 /** Android's side of ADB, which checks the key as the real one does. */
-const makeAndroid = async ({ approved, output = 'Starting: Intent', approves = true }) => {
+const makeAndroid = async ({ approved, output = 'Starting: Intent\nKODI_STARTED\n', approves = true }) => {
   const seen = { commands: [], asked: 0, connections: 0 };
   const word = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n >>> 0); return b; };
   const code = name => Buffer.from(name).readUInt32LE(0);
@@ -949,14 +951,14 @@ test('starts Kodi with an approved key, although the device is unavailable', asy
   device.store.adb_key = key;
   await run();
   assert.strictEqual(android.seen.asked, 0);
-  assert.match(android.seen.commands[0], /^shell:input keyevent KEYCODE_WAKEUP;.*am start -n org\.xbmc\.kodi\/\.Splash/);
+  assert.match(android.seen.commands[0], /^shell:input keyevent KEYCODE_WAKEUP;.*am start .*org\.xbmc\.kodi\/\.Splash/);
   assert.ok(!calls.some(c => c.method === 'Input.ExecuteAction'));
   await assert.rejects(cards.start_kodi.run({ kodi: { id: 'gone' } }), /no_device/);
   android.close();
 });
 
 test('asks for approval once, and keeps the key', async () => {
-  const android = await makeAndroid({ output: 'open\n' });
+  const android = await makeAndroid({ output: 'KODI_OPEN\n' });
   const { device, run } = await makeStarter(android);
   await run();
   assert.strictEqual(android.seen.asked, 1);
@@ -969,8 +971,8 @@ test('asks for approval once, and keeps the key', async () => {
 });
 
 test('says what is wrong when Kodi cannot be started', async () => {
-  const failing = await makeAndroid({ output: 'Error type 3\nError: Activity class does not exist.' });
-  await assert.rejects((await makeStarter(failing)).run(), /kodi_not_started/);
+  const failing = await makeAndroid({ output: 'Error type 3\nKODI_MISSING\n' });
+  await assert.rejects((await makeStarter(failing)).run(), /kodi_not_started \(Error type 3\)/);
   failing.close();
   await assert.rejects((await makeStarter(failing)).run(), /adb_unreachable/);
 
@@ -986,4 +988,21 @@ test('says what is wrong when Kodi cannot be started', async () => {
   await device.onUninit();
   waiting.drop();
   waiting.close();
+});
+
+test('believes what is on the screen, not that Android says it started Kodi', () => {
+  // The commands of Android, where Kodi comes to the front after the given one.
+  const run = works => execFileSync('sh', ['-c', `
+    f=$(mktemp); echo com.android.tv.settings/.Main > $f; [ ${works} = open ] && echo org.xbmc.kodi/.Main > $f
+    input() { :; }; sleep() { :; }
+    dumpsys() { echo "  mResumedActivity: ActivityRecord{1 u0 $(cat $f) t5}"; }
+    am() { echo Starting; [ ${works} = am ] && echo org.xbmc.kodi/.Splash > $f; }
+    monkey() { echo Events; [ ${works} = monkey ] && echo org.xbmc.kodi/.Splash > $f; }
+    ${START_KODI}`]).toString().trim().split('\n');
+  assert.deepStrictEqual(run('open'), ['KODI_OPEN']);
+  assert.deepStrictEqual(run('am'), ['Starting', 'KODI_STARTED']);
+  assert.deepStrictEqual(run('monkey'), ['Starting', 'Events', 'KODI_STARTED']);
+  const failed = run('none');
+  assert.strictEqual(failed.pop(), 'KODI_MISSING');
+  assert.match(failed.pop(), /com\.android\.tv\.settings/);
 });
