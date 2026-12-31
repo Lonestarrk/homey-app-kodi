@@ -276,8 +276,12 @@ module.exports = class KodiDevice extends Homey.Device {
       this.log(err.message);
       throw new Error(this.homey.__('folder_not_found'));
     });
-    if (!onScreen) await this.kodi.scanLibrary(directory);
-    else if (!await this.kodi.scanOnScreen(directory)) throw new Error(this.homey.__('folder_not_shown'));
+    const started = await this.kodi.seesScan(async () => {
+      if (!onScreen) await this.kodi.scanLibrary(directory);
+      else if (!await this.kodi.scanOnScreen(directory)) throw new Error(this.homey.__('folder_not_shown'));
+    });
+    if (started === false) throw new Error(this.homey.__('scan_not_started'));
+    return { result: this.homey.__(started ? 'scan_started' : 'scan_unknown') };
   }
 
   /** The most watched movies, and how many times each has been watched. */

@@ -424,6 +424,35 @@ test('browses to a folder and updates only that one', async () => {
   assert.deepStrictEqual(scans(), []);
 });
 
+test('tells whether Kodi started to update a folder', async t => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const sockets = new Set();
+  const events = net.createServer(socket => { sockets.add(socket); socket.on('error', () => {}); });
+  await new Promise(resolve => { events.listen(0, '127.0.0.1', resolve); });
+  t.after(() => { sockets.forEach(socket => socket.destroy()); events.close(); });
+  const scan = () => cards.scan_folder.run({ device, folder: { trail: ['Movies', '4K'] }, how: 'background' });
+
+  device.kodi.eventPort = events.address().port;
+  await assert.rejects(scan(), /scan_not_started/);
+
+  const { scanLibrary } = device.kodi;
+  device.kodi.scanLibrary = async directory => {
+    await scanLibrary.call(device.kodi, directory);
+    // Kodi's events can arrive in pieces.
+    sockets.forEach(socket => socket.write('{"jsonrpc":"2.0","method":"VideoLibrary.OnSc'));
+    setTimeout(() => sockets.forEach(socket => socket.write('anStarted"}')), 50);
+  };
+  assert.deepStrictEqual(await scan(), { result: 'scan_started' });
+  device.kodi.scanLibrary = scanLibrary;
+
+  device.kodi.eventPort = 1; // closed
+  assert.deepStrictEqual(await scan(), { result: 'scan_unknown' });
+  device.kodi.scanLibrary = async () => { nas.scanning = true; };
+  assert.deepStrictEqual(await scan(), { result: 'scan_started' });
+});
+
 test('updates an excluded folder on the screen, but only if it is the one selected', async () => {
   const { cards } = await makeCards();
   const device = makeDevice();
@@ -432,7 +461,7 @@ test('updates an excluded folder on the screen, but only if it is the one select
   const actions = () => calls.filter(c => c.method === 'Input.ExecuteAction').map(c => c.params.action);
   await scan();
   assert.deepStrictEqual(actions(), ['parentdir', 'scanitem']);
-  assert.strictEqual(calls[calls.length - 1].method, 'Input.Home');
+  assert.strictEqual(calls.filter(c => c.method.startsWith('Input.')).pop().method, 'Input.Home');
   assert.ok(!calls.some(c => c.method === 'VideoLibrary.Scan'));
 
   calls = [];

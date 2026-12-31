@@ -723,6 +723,17 @@
               }
             ]
           }
+        ],
+        "tokens": [
+          {
+            "name": "result",
+            "type": "string",
+            "title": {
+              "en": "Result",
+              "sv": "Resultat"
+            },
+            "example": "Kodi started to look for new files"
+          }
         ]
       },
       {

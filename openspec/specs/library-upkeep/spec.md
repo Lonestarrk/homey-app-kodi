@@ -94,3 +94,18 @@ The app SHALL NOT start an update while Kodi is already updating the library, be
 #### Scenario: Already updating
 - **WHEN** an update action runs while Kodi is updating
 - **THEN** the running update goes on and the action fails
+
+### Requirement: Tell whether a folder update started
+The action that updates one folder SHALL check that Kodi started the update, and give the result as a tag.
+
+#### Scenario: Started
+- **WHEN** Kodi starts the update, even if it is over at once
+- **THEN** the tag says that Kodi started to look for new files
+
+#### Scenario: Did not start
+- **WHEN** Kodi would have told the app about it, and no update starts
+- **THEN** the action fails and says so
+
+#### Scenario: Not possible to tell
+- **WHEN** Kodi does not send its events to the app, and no update is seen
+- **THEN** the action does not fail, and the tag says that it could not be checked and why

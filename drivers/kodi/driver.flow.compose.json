@@ -246,6 +246,9 @@
             { "id": "screen", "title": { "en": "on the TV, also if excluded", "sv": "via tv:n, även om den är undantagen" } }
           ]
         }
+      ],
+      "tokens": [
+        { "name": "result", "type": "string", "title": { "en": "Result", "sv": "Resultat" }, "example": "Kodi started to look for new files" }
       ]
     },
     {

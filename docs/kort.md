@@ -129,3 +129,8 @@ för att se mapparna i den, och fortsätt så: `Filmer/4K/`. Adressen står unde
 
 Mappen behöver en innehållstyp i Kodi, till exempel filmer eller serier, annars hittar Kodi inget. Kodi gör en
 uppdatering i taget: pågår en redan ger kortet ett fel, och den som pågår fortsätter.
+
+Taggen Resultat säger om Kodi började leta. För ett säkert svar slår du på fjärrstyrning från program på **andra system** i
+Kodi, under Inställningar > Tjänster > Kontroll. Då ger kortet ett fel om Kodi inte började. Utan det kan en mycket kort
+uppdatering missas, och då säger taggen det. En undantagen mapp som uppdateras i bakgrunden räknas också som påbörjad,
+fast Kodi hoppar över den.

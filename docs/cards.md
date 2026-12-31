@@ -129,3 +129,8 @@ folders in it, and go on like that: `Movies/4K/`. The address is shown below eac
 
 The folder needs a content type in Kodi, such as movies or series, or Kodi finds nothing. Kodi does one update at a time:
 if one is running, the card fails and the running one goes on.
+
+The tag Result tells whether Kodi started. For a certain answer, turn on **Allow remote control from applications on other
+systems** in Kodi, under Settings > Services > Control. The card then fails if Kodi did not start. Without it, a very short
+update can be missed, and the tag says so. An excluded folder that is updated in the background also counts as started,
+although Kodi skips it.
