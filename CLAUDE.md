@@ -81,7 +81,9 @@ not tried. If no question shows on the TV, turn Network debugging off and on. Ne
 - Homey refuses device cards while the device is unavailable, so a card that works when Kodi is closed has to be the app's own.
 - On an Nvidia Shield, the Android TV app for Homey could not start Kodi by its package name or `market://launch`.
 - `VideoLibrary.Scan` skips a folder that is excluded from library updates, even when it is asked for. Only the action
-  `scanitem` on the selected folder includes it (tried on 20.5). Asking for a scan while one runs stops it.
+  `scanitem` on the selected folder includes it (tried on 20.5). To select a folder, the app
+  opens its parent and moves the selection: going up only selects a source, because Kodi 20 and 21 remember the address of any other folder as
+  written but compare it in lower case. Not tried with other views than the list, or while Android has Kodi in the background. Asking for a scan while one runs stops it.
 - Updating a folder without changes takes a few milliseconds, too short to be sure to see by asking. The event on port 9090 always comes, also
   when an excluded folder is skipped. What happened to each folder is only in Kodi's debug log.
 - A movie gets a new id when it is refreshed in Kodi.

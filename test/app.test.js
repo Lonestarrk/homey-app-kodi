@@ -36,6 +36,9 @@ const episodes = [
 ];
 
 let server; let settings; let calls; let playing; let page; let pageWorks; let shows; let gone; let emptyDetails; let subs; let nas;
+/** The rows Kodi shows for a folder: the one to go up, and its folders. */
+const nasRows = () => (nas.shown ? [nas.shown.replace(/[^/]+\/$/, ''), ...nas.folders[nas.shown].map(name => `${nas.shown}${name}/`)] : []);
+
 const replies = {
   'JSONRPC.Ping': () => 'pong',
   'VideoLibrary.GetMovies': () => ({ movies }),
@@ -54,7 +57,18 @@ const replies = {
   'Player.Seek': () => 'OK',
   'Player.SetSubtitle': () => 'OK',
   'Input.ExecuteAction': ({ action }) => {
-    if (action === 'parentdir') nas.selected = nas.wrong || nas.shown;
+    const rows = nasRows();
+    const at = rows.indexOf(nas.selected);
+    const last = rows.length - 1;
+    const letter = (row = '//') => row.split('/').slice(-2)[0].charAt(0);
+    const moves = {
+      down: at + nas.columns, up: at - nas.columns, right: at + 1, left: at - 1,
+      nextletter: rows.findIndex((row, i) => i > at && letter(row) !== letter(rows[at])),
+      prevletter: rows.findIndex(row => letter(row) === letter(rows[Math.max(at - 1, 0)])),
+    };
+    // Kodi selects a source when it goes up from it, but not a folder inside one.
+    if (action === 'parentdir') nas.selected = nas.shown;
+    else if (action in moves && !nas.stuck) nas.selected = rows[Math.min(Math.max(moves[action], 0), last)];
     return 'OK';
   },
   'Input.Back': () => {
@@ -64,7 +78,7 @@ const replies = {
   },
   'GUI.GetProperties': () => ({ currentwindow: { id: (subs.open && 10153) || (page ? 12003 : nas.shown ? 10025 : 10000) } }),
   'GUI.ActivateWindow': ({ window, parameters }) => {
-    if (parameters && parameters[0].startsWith('smb:')) { [nas.shown] = parameters; return 'OK'; }
+    if (parameters && parameters[0].startsWith('smb:')) { [nas.shown] = parameters; [nas.selected] = nasRows(); return 'OK'; }
     if (window === 'subtitlesearch') { Object.assign(subs, { open: true, row: 0, polls: 0 }); return 'OK'; }
     if (pageWorks && !page) page = parameters[0];
     return 'OK';
@@ -96,6 +110,9 @@ const replies = {
   'XBMC.GetInfoLabels': ({ labels }) => {
     if (labels[0] === 'Container.FolderPath') return { [labels[0]]: nas.shown };
     if (labels[0] === 'ListItem.FolderPath') return { [labels[0]]: nas.selected };
+    if (labels[0].startsWith('Container.ListItemAbsolute')) {
+      return Object.fromEntries(labels.map(label => [label, nasRows()[/\d+/.exec(label)[0]] || '']));
+    }
     subs.polls += 1;
     const searching = subs.polls < 2;
     return Object.fromEntries(labels.map(label => {
@@ -146,7 +163,7 @@ before(async () => {
 });
 after(() => server.close());
 beforeEach(() => { calls = []; playing = false; movies = library; page = null; pageWorks = true; gone = []; emptyDetails = false;
-  nas = { scanning: false, shown: null, selected: '', wrong: null, folders: { 'smb://nas/movies/': ['4K', 'Old'], 'smb://nas/movies/4K/': ['New'], 'smb://nas/movies/4K/New/': [] } };
+  nas = { scanning: false, shown: null, selected: '', stuck: false, columns: 1, folders: { 'smb://nas/movies/': ['4K', 'Old'], 'smb://nas/movies/4K/': ['New'], 'smb://nas/movies/4K/New/': [] } };
   subs = { service: true, works: true, languages: ['English'], results: [['Swedish', 'A'], ['Swedish', 'A'], ['English', 'B'], ['Swedish', 'C']], loaded: [], picked: [] };
   shows = [{ tvshowid: 7, title: 'Breaking Bad', episode: 3, watchedepisodes: 1 }];
 });
@@ -457,17 +474,32 @@ test('updates an excluded folder on the screen, but only if it is the one select
   const { cards } = await makeCards();
   const device = makeDevice();
   await device.onInit();
-  const scan = () => cards.scan_folder.run({ device, folder: { trail: ['Movies', '4K'] }, how: 'screen' });
+  const scan = (trail = ['Movies', '4K']) => cards.scan_folder.run({ device, folder: { trail }, how: 'screen' });
   const actions = () => calls.filter(c => c.method === 'Input.ExecuteAction').map(c => c.params.action);
   await scan();
-  assert.deepStrictEqual(actions(), ['parentdir', 'scanitem']);
+  assert.strictEqual(actions().pop(), 'scanitem');
+  assert.strictEqual(nas.selected, 'smb://nas/movies/4K/');
   assert.strictEqual(calls.filter(c => c.method.startsWith('Input.')).pop().method, 'Input.Home');
   assert.ok(!calls.some(c => c.method === 'VideoLibrary.Scan'));
 
   calls = [];
-  nas.wrong = 'smb://nas/movies/Old/';
-  await assert.rejects(scan(), /folder_not_shown/);
-  assert.deepStrictEqual(actions(), ['parentdir']);
+  await scan(['Movies']);
+  assert.deepStrictEqual(actions(), ['parentdir', 'scanitem'], 'a source');
+
+  // Many folders, in a list and in a view with columns.
+  nas.folders['smb://nas/movies/'] = [...Array(300).keys()].map(n => `${'ABCDEF'[Math.floor(n / 50)]}${n}`);
+  for (const [columns, name] of [[1, 'C120'], [7, 'C120'], [7, 'F299'], [7, 'A0']]) {
+    nas.columns = columns;
+    nas.folders[`smb://nas/movies/${name}/`] = [];
+    await scan(['Movies', name]);
+    assert.strictEqual(nas.selected, `smb://nas/movies/${name}/`);
+    assert.strictEqual(actions().pop(), 'scanitem');
+  }
+
+  calls = [];
+  nas.stuck = true;
+  await assert.rejects(scan(['Movies', 'C120']), /folder_not_shown/);
+  assert.ok(!actions().includes('scanitem'));
 
   calls = [];
   playing = true;

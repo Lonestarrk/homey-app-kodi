@@ -269,16 +269,18 @@ module.exports = class KodiDevice extends Homey.Device {
   async scanFolder({ trail }, onScreen) {
     if (onScreen && await this.kodi.getActivePlayer()) throw new Error(this.homey.__('is_playing_scan'));
     await this.failIfScanning();
-    const directory = await resolve(path => this.kodi.getFolders(path), trail);
+    const list = path => this.kodi.getFolders(path);
+    const directory = await resolve(list, trail);
     if (!directory) throw new Error(this.homey.__('folder_not_found'));
     // Kodi says nothing about a folder it cannot reach, for example because the server is off.
     await this.kodi.getFolders(directory).catch(err => {
       this.log(err.message);
       throw new Error(this.homey.__('folder_not_found'));
     });
+    const parent = onScreen && trail.length > 1 ? await resolve(list, trail.slice(0, -1)) : null;
     const started = await this.kodi.seesScan(async () => {
       if (!onScreen) await this.kodi.scanLibrary(directory);
-      else if (!await this.kodi.scanOnScreen(directory)) throw new Error(this.homey.__('folder_not_shown'));
+      else if (!await this.kodi.scanOnScreen(directory, parent)) throw new Error(this.homey.__('folder_not_shown'));
     });
     if (started === false) throw new Error(this.homey.__('scan_not_started'));
     return { result: this.homey.__(started ? 'scan_started' : 'scan_unknown') };
