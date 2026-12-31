@@ -1,0 +1,15 @@
+{
+  "title": { "en": "Start Kodi on Android TV", "sv": "Starta Kodi på Android TV" },
+  "titleFormatted": { "en": "Start [[kodi]] on Android TV", "sv": "Starta [[kodi]] på Android TV" },
+  "hint": {
+    "en": "Also works when Kodi is closed. Wakes the screen, ends the screensaver and leaves Kodi alone if it is already open. Needs network debugging on the Android device, and you approve Homey on the TV the first time.",
+    "sv": "Fungerar även när Kodi är stängt. Väcker skärmen, stänger skärmsläckaren och låter Kodi vara om det redan är öppet. Kräver nätverksfelsökning på Android-enheten, och första gången godkänner du Homey på tv:n."
+  },
+  "args": [
+    {
+      "name": "kodi", "type": "autocomplete",
+      "title": { "en": "Kodi", "sv": "Kodi" },
+      "placeholder": { "en": "Kodi", "sv": "Kodi" }
+    }
+  ]
+}

@@ -22,6 +22,21 @@ Good to know:
 | A movie was watched to the end | The movie ends, or is stopped during the last tenth | Title |
 | Playback stopped | Nothing is playing any more | |
 
+## Then: start Kodi
+
+| Card | What it does |
+| --- | --- |
+| Start Kodi on Android TV | Wakes the screen, ends the screensaver and starts Kodi. If Kodi is already open, it is left alone |
+
+Works when Kodi runs on an Android device, such as an Nvidia Shield. Prepare the device like this:
+
+1. Turn on the developer options: press **Build** seven times under **Settings**, **Device Preferences**, **About**.
+2. Turn on **Network debugging** under **Developer options**.
+3. Run the card. The TV asks whether to allow debugging. Tick **Always allow** and choose OK.
+
+Kodi needs a few seconds to start, so put a delay before a card that plays something. Network debugging lets approved
+devices control the Android device, so only approve Homey and others that you recognize.
+
 ## Then: play movies
 
 | Card | What it does |

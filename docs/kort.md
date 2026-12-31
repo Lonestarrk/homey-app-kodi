@@ -23,6 +23,21 @@ Bra att veta:
 | En film är färdigsedd | Filmen tar slut, eller stoppas under den sista tiondelen | Titel |
 | Uppspelningen stoppades | Inget spelas längre | |
 
+## Då: starta Kodi
+
+| Kort | Vad det gör |
+| --- | --- |
+| Starta Kodi på Android TV | Väcker skärmen, stänger skärmsläckaren och startar Kodi. Är Kodi redan öppet får det vara i fred |
+
+Fungerar när Kodi körs på en Android-enhet, som Nvidia Shield. Så här förbereder du enheten:
+
+1. Slå på utvecklaralternativen: tryck sju gånger på **Version** under **Inställningar**, **Enhetsinställningar**, **Om**.
+2. Slå på **Nätverksfelsökning** under **Utvecklaralternativ**.
+3. Kör kortet. Tv:n frågar om felsökning ska tillåtas. Bocka i **Tillåt alltid** och välj OK.
+
+Kodi behöver några sekunder på sig att starta. Lägg en fördröjning före ett kort som spelar något. Nätverksfelsökning
+låter godkända enheter styra Android-enheten, så godkänn bara Homey och andra som du känner igen.
+
 ## Då: spela film
 
 | Kort | Vad det gör |

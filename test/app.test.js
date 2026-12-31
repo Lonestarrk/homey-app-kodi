@@ -2,7 +2,9 @@
 
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
+const crypto = require('crypto');
 const http = require('http');
+const net = require('net');
 const Module = require('module');
 
 // Stand-in for the "homey" module, which only exists on a Homey.
@@ -10,6 +12,7 @@ class Base { log() {} error(e) { throw e; } }
 const load = Module._load;
 Module._load = (name, ...rest) => (name === 'homey' ? { App: Base, Driver: Base, Device: Base } : load(name, ...rest));
 const KodiClient = require('../lib/KodiClient');
+const adb = require('../lib/AdbClient');
 const { nextEpisode, findOne, search } = require('../lib/search');
 const { parseEpisodes } = require('../lib/playlists');
 const { fromKodi, scoreFor, parseOmdb, OmdbClient } = require('../lib/ratings');
@@ -137,6 +140,7 @@ function makeDevice(triggers = []) {
   device.homey = {
     __: key => key,
     timeline: [],
+    settings: { get: k => device.store[k], set: (k, v) => { device.store[k] = v; } },
     notifications: { createNotification: async n => { device.homey.timeline.push(n.excerpt); } },
     setTimeout: () => 0,
     clearTimeout: () => {},
@@ -178,7 +182,7 @@ const opened = () => calls.filter(c => c.method === 'Player.Open').map(c => c.pa
 test('every action in the manifest has a run listener', async () => {
   const { cards } = await makeCards();
   const { actions } = require('../drivers/kodi/driver.flow.compose.json');
-  assert.deepStrictEqual(Object.keys(cards).sort(), actions.map(a => a.id).sort());
+  assert.deepStrictEqual(Object.keys(cards).sort(), [...actions.map(a => a.id), 'start_kodi'].sort());
   for (const a of actions) {
     assert.ok(cards[a.id].run);
     const names = (a.args || []).filter(x => x.type === 'autocomplete').map(x => x.name);
@@ -878,4 +882,108 @@ test('a new playlist starts after the last watched episode in it', async () => {
   await device.savePlaylist('New', 'Breaking Bad', '1x1-2');
   await device.playPlaylist('New');
   assert.strictEqual(opened()[0].item.position, 1);
+});
+
+/** Android's side of ADB, which checks the key as the real one does. */
+const makeAndroid = async ({ approved, output = 'Starting: Intent', approves = true }) => {
+  const seen = { commands: [], asked: 0, connections: 0 };
+  const word = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n >>> 0); return b; };
+  const code = name => Buffer.from(name).readUInt32LE(0);
+  const token = crypto.randomBytes(20);
+  const sockets = [];
+  const android = net.createServer(socket => {
+    seen.connections += 1;
+    sockets.push(socket);
+    const send = (name, a, b, data = Buffer.alloc(0)) => {
+      const bytes = Buffer.concat([word(code(name)), word(a), word(b), word(data.length), word(0), word(~code(name)), data]);
+      socket.write(bytes.subarray(0, 10)); // in pieces, as on a network
+      setTimeout(() => socket.destroyed || socket.write(bytes.subarray(10)), 2);
+    };
+    socket.on('error', () => {});
+    let buffer = Buffer.alloc(0);
+    socket.on('data', chunk => {
+      buffer = Buffer.concat([buffer, chunk]);
+      while (buffer.length >= 24 && buffer.length >= 24 + buffer.readUInt32LE(12)) {
+        const name = buffer.toString('latin1', 0, 4);
+        const arg0 = buffer.readUInt32LE(4);
+        const data = buffer.subarray(24, 24 + buffer.readUInt32LE(12));
+        assert.strictEqual(buffer.readUInt32LE(16), data.reduce((x, y) => x + y, 0));
+        buffer = buffer.subarray(24 + data.length);
+        if (name === 'CNXN') send('AUTH', 1, 0, token);
+        if (name === 'AUTH' && arg0 === 2) {
+          const plain = approved && crypto.publicDecrypt(approved, data);
+          if (plain && plain.subarray(-20).equals(token)) send('CNXN', 0x01000000, 4096, Buffer.from('device::\0'));
+          else send('AUTH', 1, 0, token);
+        }
+        if (name === 'AUTH' && arg0 === 3) {
+          seen.asked += 1;
+          if (approves) send('CNXN', 0x01000000, 4096, Buffer.from('device::\0'));
+        }
+        if (name === 'OPEN') {
+          seen.commands.push(data.toString());
+          send('OKAY', 9, 1);
+          setTimeout(() => send('WRTE', 9, 1, Buffer.from(output)), 10);
+        }
+        if (name === 'OKAY') send('CLSE', 9, 1);
+      }
+    });
+  });
+  await new Promise(resolve => android.listen(0, '127.0.0.1', resolve));
+  return { seen, port: android.address().port, close: () => android.close(), drop: () => sockets.forEach(s => s.destroy()) };
+};
+
+const makeStarter = async android => {
+  const { driver, cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  Object.assign(device, { adbPort: android.port, getData: () => ({ id: 'a' }), getName: () => 'Kodi', getAvailable: () => false });
+  driver.getDevices = () => [device];
+  const [kodi] = await cards.start_kodi.complete.kodi('ko');
+  return { device, run: () => cards.start_kodi.run({ kodi }), cards };
+};
+
+test('starts Kodi with an approved key, although the device is unavailable', async () => {
+  const key = await adb.generateKey();
+  const android = await makeAndroid({ approved: crypto.createPublicKey(key) });
+  const { device, run, cards } = await makeStarter(android);
+  device.store.adb_key = key;
+  await run();
+  assert.strictEqual(android.seen.asked, 0);
+  assert.match(android.seen.commands[0], /^shell:input keyevent KEYCODE_WAKEUP;.*am start -n org\.xbmc\.kodi\/\.Splash/);
+  assert.ok(!calls.some(c => c.method === 'Input.ExecuteAction'));
+  await assert.rejects(cards.start_kodi.run({ kodi: { id: 'gone' } }), /no_device/);
+  android.close();
+});
+
+test('asks for approval once, and keeps the key', async () => {
+  const android = await makeAndroid({ output: 'open\n' });
+  const { device, run } = await makeStarter(android);
+  await run();
+  assert.strictEqual(android.seen.asked, 1);
+  assert.match(device.store.adb_key, /BEGIN PRIVATE KEY/);
+  const key = device.store.adb_key;
+  await run();
+  assert.strictEqual(device.store.adb_key, key);
+  assert.deepStrictEqual(calls.filter(c => c.method === 'Input.ExecuteAction').map(c => c.params.action), ['noop', 'noop']);
+  android.close();
+});
+
+test('says what is wrong when Kodi cannot be started', async () => {
+  const failing = await makeAndroid({ output: 'Error type 3\nError: Activity class does not exist.' });
+  await assert.rejects((await makeStarter(failing)).run(), /kodi_not_started/);
+  failing.close();
+  await assert.rejects((await makeStarter(failing)).run(), /adb_unreachable/);
+
+  // Nobody has answered on the TV yet: the card gives up, and a second run waits for the same question.
+  const waiting = await makeAndroid({ approves: false });
+  const { device } = await makeStarter(waiting);
+  device.store.adb_key = await adb.generateKey();
+  device.homey.setTimeout = setTimeout;
+  device.homey.clearTimeout = clearTimeout;
+  await assert.rejects(device.startKodi(300), /adb_approve/);
+  await assert.rejects(device.startKodi(50), /adb_approve/);
+  assert.strictEqual(waiting.seen.connections, 1);
+  await device.onUninit();
+  waiting.drop();
+  waiting.close();
 });

@@ -32,6 +32,7 @@ openspec validate --all --strict
 - `lib/copies.js` merges copies of a movie when the list is read; `KodiClient.bestCopy` picks the one to play.
 - `lib/playlists.js` reads episode lists such as "1x10, 1x13-16, s2"; the playlists are in the device's store.
 - `lib/watchcounts.js` the backup of how many times movies have been watched, also in the device's store.
+- `lib/AdbClient.js` runs a command on Android TV with network debugging; `.homeycompose/flow` has the card that uses it.
 - `drivers/kodi/driver.js` connects the flow cards and pairing; `device.js` does the work and polls Kodi every 5 seconds.
 - `drivers/kodi/driver.flow.compose.json` the cards; `docs/cards.md` and
   `docs/kort.md` explain them to the user, and are updated with them; `locales/` other texts; `openspec/specs` what the app shall do.
@@ -44,6 +45,8 @@ openspec validate --all --strict
 - Homey: pairing pages run their script directly with the global `Homey`. `onHomeyReady` is only for settings pages.
 - `Files.GetFileDetails` with `media: files` fails for a missing file, or gives an empty name and size 0; with `media: video` it answers anyway.
 - The subtitle window closes both when a download works and when it fails, but then Kodi shows a message (window 10107).
+- Homey refuses device cards while the device is unavailable, so a card that works when Kodi is closed has to be the app's own.
+- On an Nvidia Shield, the Android TV app for Homey could not start Kodi by its package name or `market://launch`.
 - A movie gets a new id when it is refreshed in Kodi.
 
 ## Handover, 2026-12-28

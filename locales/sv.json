@@ -22,6 +22,10 @@
   "no_playlist_name": "Ge spellistan ett namn",
   "no_playlist_episodes": "Inget av avsnitten i spellistan finns i Kodis bibliotek",
   "rest_missing": "Resten av spellistan finns inte i Kodis bibliotek",
+  "no_device": "Kodi-enheten finns inte längre i Homey. Välj den igen i kortet",
+  "adb_approve": "Godkänn Homey på tv:n: bocka i att alltid tillåta och välj OK. Kör sedan kortet igen",
+  "adb_unreachable": "Android svarade inte. Är enheten på, och är nätverksfelsökning påslagen under Utvecklaralternativ?",
+  "kodi_not_started": "Android kunde inte starta Kodi. Är det installerat på enheten?",
   "pair": {
     "title": "Anslut till Kodi",
     "intro": "Gå till Inställningar, Tjänster, Kontroll i Kodi och slå på fjärrstyrning via HTTP. Port, användarnamn och lösenord står där.",

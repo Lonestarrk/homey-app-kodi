@@ -53,201 +53,36 @@
     ]
   },
   "flow": {
-    "triggers": [
-      {
-        "id": "playback_started",
-        "title": {
-          "en": "A title started playing",
-          "sv": "En titel började spelas"
-        },
-        "hint": {
-          "en": "When anything starts in Kodi: a movie, an episode or another video.",
-          "sv": "När något startar i Kodi: en film, ett avsnitt eller en annan video."
-        },
-        "tokens": [
-          {
-            "name": "title",
-            "type": "string",
-            "title": {
-              "en": "Title",
-              "sv": "Titel"
-            },
-            "example": "Metropolis"
-          }
-        ],
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=kodi"
-          }
-        ]
-      },
-      {
-        "id": "playback_paused",
-        "title": {
-          "en": "Playback was paused",
-          "sv": "Uppspelningen pausades"
-        },
-        "hint": {
-          "en": "Up to 5 seconds late, because the app asks Kodi every 5 seconds.",
-          "sv": "Kan komma upp till 5 sekunder sent, eftersom appen frågar Kodi var femte sekund."
-        },
-        "tokens": [
-          {
-            "name": "title",
-            "type": "string",
-            "title": {
-              "en": "Title",
-              "sv": "Titel"
-            },
-            "example": "Metropolis"
-          }
-        ],
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=kodi"
-          }
-        ]
-      },
-      {
-        "id": "playback_resumed",
-        "title": {
-          "en": "Playback was resumed",
-          "sv": "Uppspelningen återupptogs"
-        },
-        "hint": {
-          "en": "When something that was paused goes on.",
-          "sv": "När något som var pausat fortsätter."
-        },
-        "tokens": [
-          {
-            "name": "title",
-            "type": "string",
-            "title": {
-              "en": "Title",
-              "sv": "Titel"
-            },
-            "example": "Metropolis"
-          }
-        ],
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=kodi"
-          }
-        ]
-      },
-      {
-        "id": "movie_started",
-        "title": {
-          "en": "A movie started",
-          "sv": "En film startade"
-        },
-        "hint": {
-          "en": "Only for movies in the Kodi library, not for episodes.",
-          "sv": "Bara för filmer i Kodis bibliotek, inte för avsnitt."
-        },
-        "tokens": [
-          {
-            "name": "title",
-            "type": "string",
-            "title": {
-              "en": "Title",
-              "sv": "Titel"
-            },
-            "example": "Metropolis"
-          }
-        ],
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=kodi"
-          }
-        ]
-      },
-      {
-        "id": "episode_started",
-        "title": {
-          "en": "An episode started",
-          "sv": "Ett avsnitt startade"
-        },
-        "hint": {
-          "en": "Only for episodes in the Kodi library, not for movies. Also runs when the next episode starts by itself.",
-          "sv": "Bara för avsnitt i Kodis bibliotek, inte för filmer. Körs också när nästa avsnitt startar av sig självt."
-        },
-        "tokens": [
-          {
-            "name": "title",
-            "type": "string",
-            "title": {
-              "en": "Title",
-              "sv": "Titel"
-            },
-            "example": "Metropolis"
-          }
-        ],
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=kodi"
-          }
-        ]
-      },
-      {
-        "id": "movie_finished",
-        "title": {
-          "en": "A movie was watched to the end",
-          "sv": "En film är färdigsedd"
-        },
-        "hint": {
-          "en": "When a movie ends, or is stopped during the last tenth, such as in the credits.",
-          "sv": "När en film tar slut, eller stoppas under den sista tiondelen, till exempel under eftertexterna."
-        },
-        "tokens": [
-          {
-            "name": "title",
-            "type": "string",
-            "title": {
-              "en": "Title",
-              "sv": "Titel"
-            },
-            "example": "Metropolis"
-          }
-        ],
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=kodi"
-          }
-        ]
-      },
-      {
-        "id": "playback_stopped",
-        "title": {
-          "en": "Playback stopped",
-          "sv": "Uppspelningen stoppades"
-        },
-        "hint": {
-          "en": "When nothing is playing any more, whether you stopped it or it ended.",
-          "sv": "När inget spelas längre, oavsett om du stoppade det eller om det tog slut."
-        },
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=kodi"
-          }
-        ]
-      }
-    ],
     "actions": [
+      {
+        "title": {
+          "en": "Start Kodi on Android TV",
+          "sv": "Starta Kodi på Android TV"
+        },
+        "titleFormatted": {
+          "en": "Start [[kodi]] on Android TV",
+          "sv": "Starta [[kodi]] på Android TV"
+        },
+        "hint": {
+          "en": "Also works when Kodi is closed. Wakes the screen, ends the screensaver and leaves Kodi alone if it is already open. Needs network debugging on the Android device, and you approve Homey on the TV the first time.",
+          "sv": "Fungerar även när Kodi är stängt. Väcker skärmen, stänger skärmsläckaren och låter Kodi vara om det redan är öppet. Kräver nätverksfelsökning på Android-enheten, och första gången godkänner du Homey på tv:n."
+        },
+        "args": [
+          {
+            "name": "kodi",
+            "type": "autocomplete",
+            "title": {
+              "en": "Kodi",
+              "sv": "Kodi"
+            },
+            "placeholder": {
+              "en": "Kodi",
+              "sv": "Kodi"
+            }
+          }
+        ],
+        "id": "start_kodi"
+      },
       {
         "id": "play_movie",
         "title": {
@@ -1633,6 +1468,200 @@
               "en": "Message",
               "sv": "Meddelande"
             }
+          }
+        ]
+      }
+    ],
+    "triggers": [
+      {
+        "id": "playback_started",
+        "title": {
+          "en": "A title started playing",
+          "sv": "En titel började spelas"
+        },
+        "hint": {
+          "en": "When anything starts in Kodi: a movie, an episode or another video.",
+          "sv": "När något startar i Kodi: en film, ett avsnitt eller en annan video."
+        },
+        "tokens": [
+          {
+            "name": "title",
+            "type": "string",
+            "title": {
+              "en": "Title",
+              "sv": "Titel"
+            },
+            "example": "Metropolis"
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
+        "id": "playback_paused",
+        "title": {
+          "en": "Playback was paused",
+          "sv": "Uppspelningen pausades"
+        },
+        "hint": {
+          "en": "Up to 5 seconds late, because the app asks Kodi every 5 seconds.",
+          "sv": "Kan komma upp till 5 sekunder sent, eftersom appen frågar Kodi var femte sekund."
+        },
+        "tokens": [
+          {
+            "name": "title",
+            "type": "string",
+            "title": {
+              "en": "Title",
+              "sv": "Titel"
+            },
+            "example": "Metropolis"
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
+        "id": "playback_resumed",
+        "title": {
+          "en": "Playback was resumed",
+          "sv": "Uppspelningen återupptogs"
+        },
+        "hint": {
+          "en": "When something that was paused goes on.",
+          "sv": "När något som var pausat fortsätter."
+        },
+        "tokens": [
+          {
+            "name": "title",
+            "type": "string",
+            "title": {
+              "en": "Title",
+              "sv": "Titel"
+            },
+            "example": "Metropolis"
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
+        "id": "movie_started",
+        "title": {
+          "en": "A movie started",
+          "sv": "En film startade"
+        },
+        "hint": {
+          "en": "Only for movies in the Kodi library, not for episodes.",
+          "sv": "Bara för filmer i Kodis bibliotek, inte för avsnitt."
+        },
+        "tokens": [
+          {
+            "name": "title",
+            "type": "string",
+            "title": {
+              "en": "Title",
+              "sv": "Titel"
+            },
+            "example": "Metropolis"
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
+        "id": "episode_started",
+        "title": {
+          "en": "An episode started",
+          "sv": "Ett avsnitt startade"
+        },
+        "hint": {
+          "en": "Only for episodes in the Kodi library, not for movies. Also runs when the next episode starts by itself.",
+          "sv": "Bara för avsnitt i Kodis bibliotek, inte för filmer. Körs också när nästa avsnitt startar av sig självt."
+        },
+        "tokens": [
+          {
+            "name": "title",
+            "type": "string",
+            "title": {
+              "en": "Title",
+              "sv": "Titel"
+            },
+            "example": "Metropolis"
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
+        "id": "movie_finished",
+        "title": {
+          "en": "A movie was watched to the end",
+          "sv": "En film är färdigsedd"
+        },
+        "hint": {
+          "en": "When a movie ends, or is stopped during the last tenth, such as in the credits.",
+          "sv": "När en film tar slut, eller stoppas under den sista tiondelen, till exempel under eftertexterna."
+        },
+        "tokens": [
+          {
+            "name": "title",
+            "type": "string",
+            "title": {
+              "en": "Title",
+              "sv": "Titel"
+            },
+            "example": "Metropolis"
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
+          }
+        ]
+      },
+      {
+        "id": "playback_stopped",
+        "title": {
+          "en": "Playback stopped",
+          "sv": "Uppspelningen stoppades"
+        },
+        "hint": {
+          "en": "When nothing is playing any more, whether you stopped it or it ended.",
+          "sv": "När inget spelas längre, oavsett om du stoppade det eller om det tog slut."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=kodi"
           }
         ]
       }

@@ -2,6 +2,7 @@
 
 const Homey = require('homey');
 const KodiClient = require('../../lib/KodiClient');
+const adb = require('../../lib/AdbClient');
 const { normalize, search, findOne, hasGenre, displayName, nextEpisode } = require('../../lib/search');
 const { mergeCopies } = require('../../lib/copies');
 const { mergeBackup, toRestore, replaceCount } = require('../../lib/watchcounts');
@@ -20,6 +21,14 @@ const RESTORE_TIME = 6000;
 const RESTORES_AT_ONCE = 5;
 const LOOKUPS_AT_ONCE = 5;
 const MAX_LOOKUPS = 50;
+
+// How long the card waits for Android. Approving Homey on the TV may take longer, and then goes on in the background.
+const START_TIME = 8500;
+// Wakes the screen and ends Android's screensaver, which is all the wakeup key does. Kodi is only started if it is not in
+// front, so that nothing is pressed or interrupted in it.
+const START_KODI = 'input keyevent KEYCODE_WAKEUP; sleep 1; '
+  + 'if dumpsys window | grep mCurrentFocus | grep -q org.xbmc.kodi/; then echo open; '
+  + 'else am start -n org.xbmc.kodi/.Splash 2>&1; fi';
 
 const shuffle = list => list.map(item => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
@@ -336,6 +345,70 @@ module.exports = class KodiDevice extends Homey.Device {
     if (!this.suggestion) throw new Error(this.homey.__('no_suggestion'));
     await this.showing; // or its page could open on top of the movie
     await this.playMovie(this.suggestion.movieid, true);
+  }
+
+  // --- Starting Kodi on Android ---
+
+  /** The key that Android remembers this Homey by. */
+  async adbKey() {
+    let key = this.homey.settings.get('adb_key');
+    if (!key) {
+      key = await adb.generateKey();
+      this.homey.settings.set('adb_key', key);
+    }
+    return key;
+  }
+
+  /** Starts Kodi, or only wakes the screen if it is open. A start that waits for approval on the TV is not repeated. */
+  async startKodi(wait = START_TIME) {
+    let approving = false;
+    let late = false;
+    if (!this.starting) {
+      this.starting = this.launch().finally(() => { this.starting = null; });
+    }
+    this.onApproval = () => { approving = true; };
+    if (this.waitingForApproval) approving = true;
+    let timer;
+    await Promise.race([
+      this.starting.catch(err => {
+        if (!late) throw err;
+        this.log(err.message);
+      }),
+      new Promise((resolve, reject) => {
+        timer = this.homey.setTimeout(() => {
+          late = true;
+          reject(new Error(this.homey.__(approving ? 'adb_approve' : 'adb_unreachable')));
+        }, wait);
+      }),
+    ]).finally(() => this.homey.clearTimeout(timer));
+  }
+
+  async launch() {
+    const { host } = this.getSettings();
+    let output;
+    try {
+      output = await adb.shell({
+        host,
+        port: this.adbPort,
+        key: await this.adbKey(),
+        onApproval: () => {
+          this.waitingForApproval = true;
+          this.onApproval();
+        },
+      }, START_KODI);
+    } catch (err) {
+      this.log(err.message);
+      throw new Error(this.homey.__(err.code === 'ADB_NOT_APPROVED' ? 'adb_approve' : 'adb_unreachable'));
+    } finally {
+      this.waitingForApproval = false;
+    }
+    if (/^Error/m.test(output)) {
+      this.log(output);
+      throw new Error(this.homey.__('kodi_not_started'));
+    }
+    // Ends Kodi's own screensaver, and does nothing if there is none.
+    if (output.trim() === 'open') await this.kodi.call('Input.ExecuteAction', { action: 'noop' }).catch(() => {});
+    this.schedulePoll(1000);
   }
 
   // --- Playback ---

@@ -8,6 +8,7 @@ Every card is explained in [docs/cards.md](docs/cards.md), and in Swedish in [do
 
 Flow actions:
 
+- **Start Kodi on Android TV**: wakes the device and starts Kodi, also when it is closed
 - **Play a movie**: search by title, genre, year or director, and resume or start over
 - **Play a movie by title**: takes text, so it works with tags. Small mistakes are fine, but it fails rather than
   guesses if several titles fit

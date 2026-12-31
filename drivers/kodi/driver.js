@@ -9,6 +9,18 @@ module.exports = class KodiDriver extends Homey.Driver {
     const { flow } = this.homey;
     const showSearch = (query, args) => args.device.searchShows(query);
 
+    // Homey refuses to run a device's cards while the device is unavailable, as it is when Kodi is closed. So this card
+    // belongs to the app, and finds the device itself.
+    const startKodi = flow.getActionCard('start_kodi');
+    startKodi.registerArgumentAutocompleteListener('kodi', async query => this.getDevices()
+      .map(device => ({ id: device.getData().id, name: device.getName() }))
+      .filter(({ name }) => name.toLowerCase().includes(query.toLowerCase())));
+    startKodi.registerRunListener(async ({ kodi }) => {
+      const device = this.getDevices().find(d => d.getData().id === kodi.id);
+      if (!device) throw new Error(this.homey.__('no_device'));
+      await device.startKodi();
+    });
+
     const playMovie = flow.getActionCard('play_movie');
     playMovie.registerArgumentAutocompleteListener('movie', (query, args) => args.device.searchMovies(query));
     playMovie.registerRunListener(args => args.device.playMovie(args.movie.id, args.start !== 'beginning'));
