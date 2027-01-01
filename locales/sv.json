@@ -30,6 +30,7 @@
   "no_playlist_episodes": "Inget av avsnitten i spellistan finns i Kodis bibliotek",
   "rest_missing": "Resten av spellistan finns inte i Kodis bibliotek",
   "no_device": "Kodi-enheten finns inte längre i Homey. Välj den igen i kortet",
+  "kodi_closed": "Kodi svarar inte och är troligen stängt. Starta det på tv:n, eller kör kortet Starta Kodi på Android TV, vänta omkring 15 sekunder och försök igen",
   "adb_approve": "Godkänn Homey på tv:n: bocka i att alltid tillåta och välj OK. Kör sedan kortet igen",
   "adb_unreachable": "Android svarade inte. Är enheten på, och är nätverksfelsökning påslagen under Utvecklaralternativ?",
   "kodi_not_started": "Android kunde inte starta Kodi. Är det installerat på enheten?",

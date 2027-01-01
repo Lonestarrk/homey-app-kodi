@@ -35,6 +35,9 @@ Fungerar när Kodi körs på en Android-enhet, som Nvidia Shield. Så här förb
 2. Slå på **Nätverksfelsökning** under **Utvecklaralternativ**.
 3. Kör kortet. Tv:n frågar om felsökning ska tillåtas. Bocka i **Tillåt alltid** och välj OK.
 
+När Kodi är stängt visar Kodi-enheten en varning, och dess kort ger ett fel som tipsar om det här kortet. De startar inte
+Kodi själva.
+
 Kodi behöver några sekunder på sig att starta. Lägg en fördröjning före ett kort som spelar något. Nätverksfelsökning
 låter godkända enheter styra Android-enheten, så godkänn bara Homey och andra som du känner igen.
 

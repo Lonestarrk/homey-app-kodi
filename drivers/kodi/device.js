@@ -27,6 +27,11 @@ const MAX_LOOKUPS = 50;
 // How long the card waits for Android. Approving Homey on the TV may take longer, and then goes on in the background.
 const START_TIME = 8500;
 
+// How long a card waits for a Kodi that did not answer last time. A sleeping device does not answer at all.
+const CLOSED_TIME = 3000;
+// Missing one answer may be the network. After this many in a row, nothing is playing.
+const MISSES = 3;
+
 const shuffle = list => list.map(item => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
 module.exports = class KodiDevice extends Homey.Device {
@@ -36,13 +41,16 @@ module.exports = class KodiDevice extends Homey.Device {
     this.suggested = new Set();
     this.connect(this.getSettings());
 
-    this.registerCapabilityListener('speaker_playing', play => this.setPlaying(play));
-    this.registerCapabilityListener('speaker_next', () => this.kodi.control('Player.GoTo', { to: 'next' }));
-    this.registerCapabilityListener('speaker_prev', () => this.kodi.control('Player.GoTo', { to: 'previous' }));
-    this.registerCapabilityListener('volume_set', value => (
+    const onSet = (capability, set) => (
+      this.registerCapabilityListener(capability, value => this.withKodi(() => set(value)))
+    );
+    onSet('speaker_playing', play => this.setPlaying(play));
+    onSet('speaker_next', () => this.kodi.control('Player.GoTo', { to: 'next' }));
+    onSet('speaker_prev', () => this.kodi.control('Player.GoTo', { to: 'previous' }));
+    onSet('volume_set', value => (
       this.kodi.call('Application.SetVolume', { volume: Math.round(value * 100) })
     ));
-    this.registerCapabilityListener('volume_mute', mute => this.kodi.call('Application.SetMute', { mute }));
+    onSet('volume_mute', mute => this.kodi.call('Application.SetMute', { mute }));
 
     this.schedulePoll(0);
   }
@@ -63,6 +71,19 @@ module.exports = class KodiDevice extends Homey.Device {
     this.cache = {};
     this.lookups = new Map();
     this.suggestion = null;
+  }
+
+  /** Runs something that needs Kodi, or fails with what to do if Kodi is closed. */
+  async withKodi(run) {
+    try {
+      if (this.closed) {
+        await new KodiClient({ ...this.getSettings(), timeout: CLOSED_TIME }).ping();
+        this.schedulePoll(0);
+      }
+      return await run();
+    } catch (err) {
+      throw err.unreachable ? new Error(this.homey.__('kodi_closed')) : err;
+    }
   }
 
   // --- Library ---
@@ -634,16 +655,35 @@ module.exports = class KodiDevice extends Homey.Device {
     try {
       state = await this.kodi.getState();
     } catch (err) {
-      if (!this.stopped) await this.setUnavailable(err.message).catch(this.error);
+      if (this.stopped) return;
+      if (err.unreachable) await this.showClosed().catch(this.error);
+      else await this.setUnavailable(err.message).catch(this.error);
       return;
     }
     if (this.stopped) return;
     try {
       if (!this.getAvailable()) await this.setAvailable();
+      if (this.closed !== false) await this.unsetWarning();
+      this.closed = false;
+      this.misses = 0;
       await this.update(state);
     } catch (err) {
       this.error(err);
     }
+  }
+
+  /**
+   * A closed Kodi is a warning on the device. If the device were unavailable, Homey would refuse its cards with a message
+   * of its own, and nobody would be told how to start Kodi.
+   */
+  async showClosed() {
+    this.misses = (this.misses || 0) + 1;
+    if (!this.closed) {
+      this.closed = true;
+      if (!this.getAvailable()) await this.setAvailable();
+      await this.setWarning(this.homey.__('kodi_closed'));
+    }
+    if (this.misses === MISSES) await this.setCapabilityValue('speaker_playing', false);
   }
 
   async update(state) {

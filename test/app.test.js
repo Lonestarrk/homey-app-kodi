@@ -186,7 +186,13 @@ function makeDevice(triggers = []) {
     getStoreValue: k => device.store[k],
     setStoreValue: async (k, v) => { device.store[k] = JSON.parse(JSON.stringify(v)); },
     registerCapabilityListener: () => {},
-    getAvailable: () => true,
+    available: true,
+    warning: null,
+    getAvailable: () => device.available,
+    setAvailable: async () => { device.available = true; },
+    setUnavailable: async () => { device.available = false; },
+    setWarning: async text => { device.warning = text; },
+    unsetWarning: async () => { device.warning = null; },
     setCapabilityValue: async (k, v) => { device.values[k] = v; },
   });
   return device;
@@ -1070,6 +1076,50 @@ const makeStarter = async android => {
   const [kodi] = await cards.start_kodi.complete.kodi('ko');
   return { device, run: () => cards.start_kodi.run({ kodi }), cards };
 };
+
+test('a closed Kodi is a warning, and the cards say what to do', async () => {
+  const { cards } = await makeCards();
+  const device = makeDevice();
+  await device.onInit();
+  const open = settings;
+  const play = () => cards.play_movie_by_title.run({ device, title: 'Alien' });
+  await device.poll();
+  device.values.speaker_playing = true;
+
+  const free = net.createServer();
+  await new Promise(resolve => free.listen(0, '127.0.0.1', resolve));
+  const { port } = free.address();
+  await new Promise(resolve => free.close(resolve));
+  settings = { ...open, port };
+  try {
+    device.connect(settings);
+    await assert.rejects(play(), /^Error: kodi_closed$/); // before the device has noticed
+    await device.poll();
+    assert.strictEqual(device.warning, 'kodi_closed');
+    assert.strictEqual(device.available, true);
+    assert.strictEqual(device.values.speaker_playing, true);
+    await assert.rejects(play(), /^Error: kodi_closed$/);
+    await device.poll();
+    await device.poll();
+    assert.strictEqual(device.values.speaker_playing, false);
+
+    // Kodi is open again, and the card works before the next poll.
+    settings = open;
+    device.connect(settings);
+    await play();
+    assert.strictEqual(opened().length, 1);
+    await device.poll();
+    assert.strictEqual(device.warning, null);
+
+    settings = { ...open, password: 'wrong' };
+    device.connect(settings);
+    await device.poll();
+    assert.strictEqual(device.available, false);
+    assert.strictEqual(device.warning, null);
+  } finally {
+    settings = open;
+  }
+});
 
 test('starts Kodi with an approved key, although the device is unavailable', async () => {
   const key = await adb.generateKey();

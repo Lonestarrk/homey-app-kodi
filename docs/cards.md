@@ -34,6 +34,9 @@ Works when Kodi runs on an Android device, such as an Nvidia Shield. Prepare the
 2. Turn on **Network debugging** under **Developer options**.
 3. Run the card. The TV asks whether to allow debugging. Tick **Always allow** and choose OK.
 
+While Kodi is closed, the Kodi device shows a warning, and its cards fail with a message that names this card. They do not
+start Kodi themselves.
+
 Kodi needs a few seconds to start, so put a delay before a card that plays something. Network debugging lets approved
 devices control the Android device, so only approve Homey and others that you recognize.
 

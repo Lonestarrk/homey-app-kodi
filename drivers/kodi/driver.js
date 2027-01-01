@@ -9,8 +9,17 @@ module.exports = class KodiDriver extends Homey.Driver {
     const { flow } = this.homey;
     const showSearch = (query, args) => args.device.searchShows(query);
 
-    // Homey refuses to run a device's cards while the device is unavailable, as it is when Kodi is closed. So this card
-    // belongs to the app, and finds the device itself.
+    // Every card of the device says what to do if Kodi is closed.
+    const deviceCard = id => {
+      const card = flow.getActionCard(id);
+      return {
+        registerArgumentAutocompleteListener: (name, listener) => card.registerArgumentAutocompleteListener(name, listener),
+        registerRunListener: run => card.registerRunListener(args => args.device.withKodi(() => run(args))),
+      };
+    };
+
+    // Homey refuses to run a device's cards while the device is unavailable. So this card belongs to the app, and finds
+    // the device itself.
     const startKodi = flow.getActionCard('start_kodi');
     startKodi.registerArgumentAutocompleteListener('kodi', async query => this.getDevices()
       .map(device => ({ id: device.getData().id, name: device.getName() }))
@@ -21,65 +30,65 @@ module.exports = class KodiDriver extends Homey.Driver {
       await device.startKodi();
     });
 
-    const playMovie = flow.getActionCard('play_movie');
+    const playMovie = deviceCard('play_movie');
     playMovie.registerArgumentAutocompleteListener('movie', (query, args) => args.device.searchMovies(query));
     playMovie.registerRunListener(args => args.device.playMovie(args.movie.id, args.start !== 'beginning'));
 
-    const playByTitle = flow.getActionCard('play_movie_by_title');
+    const playByTitle = deviceCard('play_movie_by_title');
     playByTitle.registerRunListener(args => args.device.playMovieByTitle(args.title));
 
-    flow.getActionCard('show_movie_by_title').registerRunListener(args => args.device.showMovieByTitle(args.title));
-    flow.getActionCard('find_movies').registerRunListener(args => args.device.findMovies(args.query, args.max));
-    flow.getActionCard('all_movies').registerRunListener(({ device }) => device.allMovies());
-    flow.getActionCard('all_shows').registerRunListener(({ device }) => device.allShows());
-    flow.getActionCard('recently_added')
+    deviceCard('show_movie_by_title').registerRunListener(args => args.device.showMovieByTitle(args.title));
+    deviceCard('find_movies').registerRunListener(args => args.device.findMovies(args.query, args.max));
+    deviceCard('all_movies').registerRunListener(({ device }) => device.allMovies());
+    deviceCard('all_shows').registerRunListener(({ device }) => device.allShows());
+    deviceCard('recently_added')
       .registerRunListener(args => args.device.recentlyAdded(args.kind, args.max));
-    flow.getActionCard('mark_movie')
+    deviceCard('mark_movie')
       .registerRunListener(args => args.device.markMovie(args.title, args.state !== 'unwatched'));
-    flow.getActionCard('set_watch_count').registerRunListener(args => args.device.setWatchCount(args.title, args.count));
-    flow.getActionCard('back_up_watch_counts').registerRunListener(({ device }) => device.backUpWatchCounts());
-    flow.getActionCard('restore_watch_counts').registerRunListener(({ device }) => device.restoreWatchCounts());
-    flow.getActionCard('scan_library').registerRunListener(({ device }) => device.scanLibrary());
-    const scanFolder = flow.getActionCard('scan_folder');
+    deviceCard('set_watch_count').registerRunListener(args => args.device.setWatchCount(args.title, args.count));
+    deviceCard('back_up_watch_counts').registerRunListener(({ device }) => device.backUpWatchCounts());
+    deviceCard('restore_watch_counts').registerRunListener(({ device }) => device.restoreWatchCounts());
+    deviceCard('scan_library').registerRunListener(({ device }) => device.scanLibrary());
+    const scanFolder = deviceCard('scan_folder');
     scanFolder.registerArgumentAutocompleteListener('folder', (query, args) => args.device.searchFolders(query));
     scanFolder.registerRunListener(args => args.device.scanFolder(args.folder, args.how === 'screen'));
-    flow.getActionCard('clean_library').registerRunListener(({ device }) => device.kodi.cleanLibrary());
-    flow.getActionCard('favorite_movies').registerRunListener(args => args.device.favoriteMovies(args.show));
-    flow.getActionCard('suggest_movie').registerRunListener(args => args.device.suggestMovie(args));
-    flow.getActionCard('play_suggested_movie').registerRunListener(args => args.device.playSuggestedMovie());
+    deviceCard('clean_library').registerRunListener(({ device }) => device.kodi.cleanLibrary());
+    deviceCard('favorite_movies').registerRunListener(args => args.device.favoriteMovies(args.show));
+    deviceCard('suggest_movie').registerRunListener(args => args.device.suggestMovie(args));
+    deviceCard('play_suggested_movie').registerRunListener(args => args.device.playSuggestedMovie());
 
-    const playNext = flow.getActionCard('play_next_episode');
+    const playNext = deviceCard('play_next_episode');
     playNext.registerArgumentAutocompleteListener('show', showSearch);
     playNext.registerRunListener(args => args.device.playNextEpisode(args.show.id));
 
-    flow.getActionCard('play_next_episode_by_name')
+    deviceCard('play_next_episode_by_name')
       .registerRunListener(args => args.device.playNextEpisodeByName(args.name));
 
-    const playEpisode = flow.getActionCard('play_episode');
+    const playEpisode = deviceCard('play_episode');
     playEpisode.registerArgumentAutocompleteListener('show', showSearch);
     playEpisode.registerArgumentAutocompleteListener('episode', async (query, args) => (
       args.show && args.show.id ? args.device.searchEpisodes(args.show.id, query) : []
     ));
     playEpisode.registerRunListener(args => args.device.playEpisode(args.episode.id));
 
-    flow.getActionCard('save_playlist')
+    deviceCard('save_playlist')
       .registerRunListener(args => args.device.savePlaylist(args.name, args.show, args.episodes));
-    flow.getActionCard('play_playlist')
+    deviceCard('play_playlist')
       .registerRunListener(args => args.device.playPlaylist(args.name, args.start === 'beginning'));
-    flow.getActionCard('list_playlists').registerRunListener(async ({ device }) => device.listPlaylists());
-    flow.getActionCard('delete_playlist').registerRunListener(args => args.device.deletePlaylist(args.name));
+    deviceCard('list_playlists').registerRunListener(async ({ device }) => device.listPlaylists());
+    deviceCard('delete_playlist').registerRunListener(args => args.device.deletePlaylist(args.name));
 
-    flow.getActionCard('skip_chapter')
+    deviceCard('skip_chapter')
       .registerRunListener(args => args.device.skipChapter(args.direction !== 'previous'));
-    flow.getActionCard('skip_minutes')
+    deviceCard('skip_minutes')
       .registerRunListener(args => args.device.skip(args.minutes * (args.direction === 'back' ? -60 : 60)));
-    flow.getActionCard('download_subtitle').registerRunListener(({ device }) => device.showSwedishSubtitle());
-    flow.getActionCard('another_subtitle')
+    deviceCard('download_subtitle').registerRunListener(({ device }) => device.showSwedishSubtitle());
+    deviceCard('another_subtitle')
       .registerRunListener(({ device }) => device.showSwedishSubtitle({ another: true }));
-    flow.getActionCard('subtitles_off')
+    deviceCard('subtitles_off')
       .registerRunListener(({ device }) => device.kodi.control('Player.SetSubtitle', { subtitle: 'off' }));
-    flow.getActionCard('stop').registerRunListener(args => args.device.stop());
-    flow.getActionCard('show_notification').registerRunListener(args => args.device.notify(args.message));
+    deviceCard('stop').registerRunListener(args => args.device.stop());
+    deviceCard('show_notification').registerRunListener(args => args.device.notify(args.message));
   }
 
   async onPair(session) {

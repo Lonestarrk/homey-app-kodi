@@ -30,6 +30,7 @@
   "no_playlist_episodes": "None of the episodes in the playlist are in the Kodi library",
   "rest_missing": "The rest of the playlist is not in the Kodi library",
   "no_device": "The Kodi device is no longer in Homey. Choose it again in the card",
+  "kodi_closed": "Kodi does not answer and is probably closed. Start it on the TV, or run the card Start Kodi on Android TV, wait about 15 seconds and try again",
   "adb_approve": "Approve Homey on the TV: tick always allow and choose OK. Then run the card again",
   "adb_unreachable": "Android did not answer. Is the device on, and is network debugging turned on under Developer options?",
   "kodi_not_started": "Android could not start Kodi. Is it installed on the device?",

@@ -53,9 +53,10 @@ Before it can work:
 
 Calling it:
 - The argument `kodi` is an autocomplete value. Look it up and pass the whole object.
-- It is an app card, because Homey refuses every card of the Kodi device while Kodi is closed ("not available").
+- While Kodi is closed, every card of the Kodi device fails with `kodi_closed`, which names this card. The device stays
+  available, with a warning. Until 2026-12-31 it became unavailable, and Homey refused its cards ("not available").
 - It answers within 10 seconds, when Android has accepted the start. Kodi needs longer: wait about 15 seconds, or until the
-  Kodi device is available, before a card that plays something. Then playback cards can be used as usual.
+  warning on the Kodi device is gone, before a card that plays something. Then playback cards can be used as usual.
 - It is safe to call at any time: an open Kodi is not restarted, and playback is not touched.
 
 When it fails:
@@ -64,6 +65,7 @@ When it fails:
 | `adb_approve` | The TV is waiting for an answer | Ask the person to approve, then run the card again |
 | `adb_unreachable` | No answer on port 5555 | Check the power, the IP address and Network debugging |
 | `kodi_not_started` | Kodi did not come to the front | Read what Android answered, in parentheses, and check that Kodi is installed |
+| `kodi_closed` (from the device's cards) | Nothing answered at Kodi's address | Run this card, wait, and run the device's card again |
 | `no_device` | The chosen Kodi device was removed | Look up the argument again |
 
 Status 2026-12-31: works on the owner's Nvidia Shield, from another app and from standby. From standby, a flow that turned on
@@ -78,7 +80,8 @@ not tried. If no question shows on the TV, turn Network debugging off and on. Ne
 - Homey: pairing pages run their script directly with the global `Homey`. `onHomeyReady` is only for settings pages.
 - `Files.GetFileDetails` with `media: files` fails for a missing file, or gives an empty name and size 0; with `media: video` it answers anyway.
 - The subtitle window closes both when a download works and when it fails, but then Kodi shows a message (window 10107).
-- Homey refuses device cards while the device is unavailable, so a card that works when Kodi is closed has to be the app's own.
+- Homey refuses device cards while the device is unavailable, before the app's code runs, so its
+  message cannot be changed. That is why a closed Kodi is a warning; only other errors, such as a wrong password, make it unavailable.
 - On an Nvidia Shield, the Android TV app for Homey could not start Kodi by its package name or `market://launch`.
 - `VideoLibrary.Scan` skips a folder that is excluded from library updates, even when it is asked for. Only the action
   `scanitem` on the selected folder includes it (tried on 20.5). To select a folder, the app
